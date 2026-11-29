@@ -785,8 +785,18 @@ try {
                     else for (let i = 0; i < u.length; i++) if (!(u[i] === v[i] || (Number.isNaN(u[i]) && Number.isNaN(v[i])))) { diffs.push(t + '.' + k); break; }
                 }
             }
+            // The 2.x twin, read the same way: the 3.0 columns are held as its columns are.
+            const twin = (await sio.readSlpStreaming(new File([await window.__fixture('luc3d_project_2x.slp')], 'mice.slp'), { lazy: true, openVideos: false, h5wasmUrl }))._lazyDataStore;
+            const typeDiffs = [];
+            for (const t of ['framesData', 'instancesData', 'predPointsData', 'pointsData']) {
+                for (const k of Object.keys(twin[t])) {
+                    const u = whole.store[t][k], v = twin[t][k];
+                    if (!u || u.constructor !== v.constructor) typeDiffs.push(t + '.' + k + ': ' + (u && u.constructor.name) + ' vs ' + v.constructor.name);
+                }
+            }
             const c = sliced.counts;
             return {
+                typeDiffs,
                 updates: c.length, first: c[0], last: c[c.length - 1], rising: c.every((x, i) => !i || x[0] >= c[i - 1][0]), wholeUpdates: whole.counts.length, diffs,
                 // What the table holds, from the file: 4,815 rows of x, y, score (8 bytes) and three flags.
                 types: { x: whole.store.predPointsData.x.constructor.name, visible: whole.store.predPointsData.visible.constructor.name, track: whole.store.instancesData.track.constructor.name, type: whole.store.instancesData.instance_type.constructor.name },
@@ -795,7 +805,8 @@ try {
         check(r.first[0] === 0 && r.first[1] > 4815 * 27 && r.last[0] === r.last[1] && r.rising, 'the count goes from 0 to the whole size', JSON.stringify([r.first, r.last, r.rising]));
         check(r.updates > r.wholeUpdates && r.updates > 100, 'and more often with smaller slices', JSON.stringify([r.updates, r.wholeUpdates]));
         check(r.diffs.length === 0, 'a sliced read gives every column the same values and type', JSON.stringify(r.diffs));
-        check(r.types.x === 'Float64Array' && r.types.visible !== 'Array' && r.types.track === 'Float64Array', 'coordinates stay doubles, 64-bit ids become doubles, flags stay small', JSON.stringify(r.types));
+        check(r.typeDiffs.length === 0, 'every column is held in the type the 2.x twin gives', JSON.stringify(r.typeDiffs));
+        check(r.types.x === 'Float32Array' && r.types.visible === 'Uint8Array' && r.types.track === 'Float64Array', 'coordinates narrowed to 32 bits where exact, 64-bit ids become doubles, flags one byte', JSON.stringify(r.types));
         await page.context().close();
     }
 
