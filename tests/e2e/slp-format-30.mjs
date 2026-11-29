@@ -24,10 +24,9 @@
  *  8. A file holding what a save leaves out is never overwritten: Save asks where, and the
  *     load's status says why. A real project is saved straight over its file.
  *
- * Run: node tests/e2e/slp-format-30.mjs   (spawns its own http.server; PORT=…)
+ * Run: node tests/e2e/slp-format-30.mjs   (serves the app itself; PORT=…)
  */
-import { chromium } from 'playwright';
-import { spawn } from 'node:child_process';
+import { startServer, launchBrowser } from './lib/harness.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,7 +35,6 @@ import { digestSession } from './fixtures/session-digest.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..');
-const PORT = Number(process.env.PORT || 8393);
 const FIXTURES = '/tests/fixtures/slp-format-30/';
 
 let fails = 0;
@@ -45,8 +43,8 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const lzfRefusal = (name, table, filter = 'lzf') => `${name}: /${table} is compressed with "${filter}", which LUC3D cannot read. Re-save the file from Python sleap-io with compression="gzip" or without compression.`;
 
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: repoRoot, stdio: 'ignore' });
-await new Promise(r => setTimeout(r, 1200));
+const server = await startServer(repoRoot);
+const PORT = server.port;
 
 // What two loads of one project are compared on: all of it but the file's own name and time.
 function comparable(digest) {
@@ -63,7 +61,7 @@ function differences(a, b, where = '') {
 
 let browser;
 try {
-    browser = await chromium.launch({ headless: true });
+    browser = await launchBrowser({ headless: true });
 
     async function freshPage() {
         const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
