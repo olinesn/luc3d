@@ -93,7 +93,7 @@ import { installSeekbarTicks, refreshSeekbarTicks } from './seekbar-ticks.js';
 import { triangulateCurrentFrame, triangulateAllFrames } from '../pose/triangulation.js';
 // User settings: default triangulation method + editable keyboard bindings.
 import { getDefaultTriangulationMethod, setDefaultTriangulationMethod, onDefaultTriangulationMethodChange, setHandler,
-         dispatchEvent, getActions, formatBinding, getSmoothingParams, setSmoothingParams,
+         dispatchEvent, matchesBinding, getActions, formatBinding, getSmoothingParams, setSmoothingParams,
          onSmoothingParamsChange } from './settings.js';
 // luc3d #134: post-triangulation temporal smoothing of the 3D tracks.
 import { smoothSessionAsync, smoothFrame, unsmoothSession, resolveSmoothingParams, hasSmoothed3d,

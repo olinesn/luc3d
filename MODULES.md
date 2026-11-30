@@ -15426,7 +15426,7 @@ closes both.
 `./behavior-io-modal.js` (`behaviorSessionInfo`), `./loading-overlay.js`,
 `../pose/behavior-states.js`, `../pose/behavior-tensor.js`, `../pose/behavior-ethogram.js`,
 `../import-export/kpms-io.js`, `../import-export/save-load.js`,
-`../loading/cold-read-guard.js`; the h5wasm IIFE global. **Imported by**
+`../loading/cold-read-guard.js`, `../import-export/file-io.js` (`initH5wasm`: the h5wasm IIFE global with its failed-read guard). **Imported by**
 `ui/behavior-panel.js`, `ui/behavior-states.js`. **Tests.**
 `tests/e2e/behavior-kpms-roundtrip.mjs` §1–2; real data
 `tests/e2e/_real-kpms-roundtrip.mjs`.
