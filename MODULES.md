@@ -19319,7 +19319,7 @@ store instead (`loading/lazy-store-rows.js`).
 ## cli/
 
 The command-line LUCID: Track All, Triangulate All and save in plain Node, for
-cluster array jobs. Usage and the Spock notes: `cli/README.md`.
+cluster array jobs. Usage and cluster notes: `cli/README.md`.
 
 ### cli/track.mjs
 
