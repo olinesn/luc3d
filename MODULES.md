@@ -4505,7 +4505,7 @@ ranges gets the fewest point changes that make it plausible, each to a candidate
 pair of the cameras that see the point is triangulated, the cameras within `subsetPx` (12) of that point's
 reprojection form a group, each group of 2+ is re-solved (DLT) from its own detections, the `maxCandidates` (3)
 largest offered — or, only with a matched volume, dropped (NaN; `checkChains`' `allowDrop`: without one nothing
-independent says a point is wrong, and July 13 frame 105,413 lost a right nose). A point seen by 3+ cameras that all
+independent says a point is wrong, and a pile-up's frame 105,413 lost a right nose). A point seen by 3+ cameras that all
 agree with it is locked. Candidates use
 every detection, from a copy taken before the threshold rule. The result then carries `skeleton: {chainsRepaired,
 nodesResolved, nodesDropped}`; without the option it is exactly the old one (no `skeleton` key).
@@ -4633,7 +4633,7 @@ find body parts whose 3D breaks the skeleton's usual bone lengths and repair onl
   it as `chainsPartial` and counts the chain as repaired). On SLAP's 22 proofread sessions with the tail linked in
   order, this brought back 3 tail points up to 28,016 units off that a linked tail had left (the star's one-point
   chains already fixed them). A one-point chain is judged by its one bone as before. A `locked` point is keep-only.
-  **Never swap a whole chain**: one wrong point among right ones is the common case (the volfuse study's July 13
+  **Never swap a whole chain**: one wrong point among right ones is the common case (a volumetric study's pile-up
   frames 105,416 and 105,372, judged by eye).
 
 **Key exports.** `skeletonChains`, `measureBones`, `chainBadness`, `chainRepairBadness`, `chainReach`, `checkChains`,
