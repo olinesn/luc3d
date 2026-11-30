@@ -740,11 +740,18 @@ export function outsideFramesForSave(session) {
  * the session's Labels.
  */
 function listClosedSessionVideos(SIO, closed, kept, out, entryOfSlot) {
+    var eventRecords = closed.eager.eventRecords || [];
     var readRecords = closed.eager.readRecords || [];
     out.rowAt = new Map();
     out.videoOfId = new Map();
     kept.videos.forEach(function (v, i) { if (v.ownFile) out.videoOfId.set(v.id, entryOfSlot[i]); });
     kept.frames.forEach(function (f, i) { if (f.fileRow !== undefined) out.rowAt.set(f.fileRow, i); });
+    // A camera's video is listed by the session's Labels: this only says which record
+    // that entry is for, so a closed session's bout on it goes there.
+    out.recordOfCamera = new Map();
+    closed.eager.videoIdByCam.forEach(function (id, camName) {
+        if (eventRecords[id]) out.recordOfCamera.set(camName, eventRecords[id]);
+    });
     var cameraIds = new Set(closed.eager.videoIdByCam.values());
     closed.sessions.forEach(function (record) {
         record.videos.forEach(function (v) {
@@ -752,6 +759,7 @@ function listClosedSessionVideos(SIO, closed, kept, out, entryOfSlot) {
             var video = headerVideoForOutsideFrames(SIO, v.video, v.id);
             out.videos.push(video);
             out.videoOfId.set(v.id, video);
+            if (eventRecords[v.id]) out.listedVideos.set(eventRecords[v.id], video);
             if (readRecords[v.id]) out.placedVideos.set(readRecords[v.id], video);
         });
     });

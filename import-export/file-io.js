@@ -3750,11 +3750,19 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outs
         }
     }
 
+    // A bout kept on a video a closed session names and a camera here has too goes on
+    // that camera's entry.
+    if (outside && outside.recordOfCamera) {
+        session.cameras.forEach(function (cam, i) {
+            var record = outside.recordOfCamera.get(cam.name);
+            if (record) outside.listedVideos.set(record, sioVideos[i]);
+        });
+    }
     var behaviorEvents = buildBehaviorEvents(SIO, [{
         session: session, video: sioVideos[0] || null, videos: sioVideos, listedVideos: outside ? outside.listedVideos : null,
         identities: sioIdentities, tracks: tracks,
     }]);
-    return new SIO.Labels({
+    var labels = new SIO.Labels({
         labeledFrames: labeledFrames,
         videos: sioVideos,
         skeletons: [skeleton],
@@ -3765,6 +3773,12 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outs
         eventTypes: behaviorEvents.eventTypes,
         events: behaviorEvents.events,
     });
+    // `new SIO.Labels` lists an event's video when it is not listed yet, and an event on
+    // one of `outside`'s videos is: the caller lists those after this session's, once.
+    if (outside && outside.videos.length) {
+        labels.videos = labels.videos.filter(function (v) { return outside.videos.indexOf(v) < 0; });
+    }
+    return labels;
 }
 
 // ============================================

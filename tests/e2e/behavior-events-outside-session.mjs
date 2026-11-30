@@ -331,8 +331,10 @@ async function twoSessions(loader, opensAll) {
         check(eq(one.read.outside, ['other.mp4']) && one.read.sessions.length === 2, 'saved: both sessions, and that video in neither', one.read);
     } else {
         check(one.shown.length === 1 && eq(one.shown[0].bouts, firstShows), 'this loader opens the first session: its own and the event with no video', one.shown);
+        // It keeps the session it does not open whole (its cameras too), so that
+        // session's bouts stay on its cameras' entries.
         expected = ownRead(firstCam, [[10, 19], [30, 39]])
-            .concat(ownRead('b0.mp4', [[110, 119]], 'animal_B'), ownRead('b1.mp4', [[130, 139]], 'animal_B'), OTHER_READ('other.mp4'), noVideoRead);
+            .concat(ownRead('session 1 first camera', [[110, 119]], 'animal_B'), ownRead('session 1 camera 1', [[130, 139]], 'animal_B'), OTHER_READ('other.mp4'), noVideoRead);
     }
     check(eq(one.read.events, expected), 'saved: no event lost or doubled, each where it belongs', one.read.events);
     check(one.read.videos.length === 5, 'no copy of a video', one.read.videos);
@@ -434,9 +436,9 @@ async function uncalibratedTwoSessions(loader, opensAll) {
     const shows = opensAll
         ? [{ bouts: [['rear', 10, 19, 1]], predicted: 0 }, { bouts: [['rear', 110, 119, 1]], predicted: 0 }]
         : [{ bouts: [['rear', 10, 19, 1]], predicted: 0 }];
-    const expected = opensAll
-        ? aRead.concat([rearOn('session 1 first camera', 110, 119, 'animal_B'), rearOn('session 1 camera 1', 130, 139, 'animal_B')])
-        : aRead.concat([rearOn('b0.mp4', 110, 119, 'animal_B'), rearOn('b1.mp4', 130, 139, 'animal_B')]);
+    // A loader that opens only the first session keeps the other whole, cameras included,
+    // so its bouts stay on its cameras' entries either way.
+    const expected = aRead.concat([rearOn('session 1 first camera', 110, 119, 'animal_B'), rearOn('session 1 camera 1', 130, 139, 'animal_B')]);
     check(eq(one.shown, shows), 'each session shows its first camera\'s bouts', one.shown);
     check(eq(one.read.events, expected), 'saved: each on its own session\'s camera', one.read.events);
     check(one.read.videos.length === 4, 'no copy of a video', one.read.videos);

@@ -18731,7 +18731,10 @@ nodes; this module holds them for the eager path, on
   For a session carrying its file's other sessions, also
   `rowAt` and `videoOfId` (`ownFile` frames only: File ▸ Add SLP's rows are another
   file's). After an eager read a closed session's video has an entry here even with no
-  frame (`listClosedSessionVideos`).
+  frame (`listClosedSessionVideos`), and a closed session's bouts go on it too: by the
+  file's event record (`kept.eager.eventRecords`, `listedVideos`), or, for a video one of
+  the session's cameras has, on that camera's entry (`recordOfCamera`, read by
+  `buildSlpLabelsAllViews`; the streaming writer does the same with `keptVideoRecords`).
   A lazy session on this writer (a mixed project) has its poses not shown read from the
   store up front, for their tracks, and placed with its kept groups by `labeledFramesFor`
   (`lazyOutsideFramesForSave`, `placeLazyPosesNotShown`).
