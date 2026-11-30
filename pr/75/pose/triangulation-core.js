@@ -16,10 +16,10 @@
  * `options.reprojErrorThreshold` instead.
  */
 
-import { makePoints3d, points3dNodeCount, hasPoint3d, getPoint3d, readPoint3d, setPoint3d, clearPoint3d, mat3x3Multiply } from './pose-data.js?v=c63e9c4a67a7';
-import { jacobiEigen } from './plane-fit.js?v=c63e9c4a67a7';
-import { matchVolumeAnimal, gateObservations, fuseWithVolume, VOLUME_DEFAULTS } from './volume-fusion.js?v=c63e9c4a67a7';
-import { checkChains, SKELETON_CHECK_DEFAULTS } from './skeleton-check.js?v=c63e9c4a67a7';
+import { makePoints3d, points3dNodeCount, hasPoint3d, getPoint3d, readPoint3d, setPoint3d, clearPoint3d, mat3x3Multiply } from './pose-data.js?v=e07833801178';
+import { jacobiEigen } from './plane-fit.js?v=e07833801178';
+import { matchVolumeAnimal, gateObservations, fuseWithVolume, VOLUME_DEFAULTS } from './volume-fusion.js?v=e07833801178';
+import { checkChains, SKELETON_CHECK_DEFAULTS } from './skeleton-check.js?v=e07833801178';
 export { jacobiEigen };
 
 // Settings readers for `triangulateAndReproject` (see the header). Unset means
@@ -1884,7 +1884,7 @@ export function triangulateAndReproject(instanceGroup, cameras, options) {
     // changes that make it plausible. Each point may take a re-solve from a group of cameras that agree; with a
     // matched volume also the volume's point or the plain solve's (ungated, through the same threshold rule: what an
     // unfused Triangulate gives); and, only with a volume, be dropped (without one nothing independent says a point
-    // is wrong: July 13 frame 105,413 lost a right nose). A point that never changes: without a volume, one every
+    // is wrong: a pile-up's frame 105,413 lost a right nose). A point that never changes: without a volume, one every
     // camera agrees on; with one, one the plain solve and the volume put within `chainAgreeMm` of each other. With a
     // volume its own chains (by name, from its file) are checked instead of the skeleton's.
     let skeletonInfo = null;

@@ -32,9 +32,9 @@
 // format, all free of the DOM, so Node tests load it directly
 // (`tests/test-behavior-strip.mjs`).
 
-import { chooseTickSteps, formatTickLabel, stepDecimals } from './seekbar-ticks.js?v=c63e9c4a67a7';
-import { seekbarTooltipText } from './seekbar-tooltip.js?v=c63e9c4a67a7';
-import { formatFrameNumber } from './frame-readout.js?v=c63e9c4a67a7';
+import { chooseTickSteps, formatTickLabel, stepDecimals } from './seekbar-ticks.js?v=e07833801178';
+import { seekbarTooltipText } from './seekbar-tooltip.js?v=e07833801178';
+import { formatFrameNumber } from './frame-readout.js?v=e07833801178';
 
 /** How much time the strip can show, in seconds each side of the playhead. */
 export var STRIP_ZOOM_STEPS = [0.5, 1, 2, 3, 5, 10, 20, 30, 60, 120];

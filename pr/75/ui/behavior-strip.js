@@ -29,23 +29,23 @@
 //             ui/plane-definition.js (`ICON_INFO`), pose/behavior-ethogram.js,
 //             pose/behavior-labels.js, import-export/save-load.js
 
-import { state } from './app-state.js?v=c63e9c4a67a7';
+import { state } from './app-state.js?v=e07833801178';
 import {
     behaviorUi, registerBehaviorRepaint, requestBehaviorRepaint, sessionAnimals, animalColor, focalAnimal, pairGlyph,
-} from './behavior-coding.js?v=c63e9c4a67a7';
-import { detectionFps } from './behavior-detect.js?v=c63e9c4a67a7';
+} from './behavior-coding.js?v=e07833801178';
+import { detectionFps } from './behavior-detect.js?v=e07833801178';
 import {
     DEFAULT_HALF_SECONDS, LANE_HEIGHT_PX, MAX_VISIBLE_LANES, MIN_BAR_PX, RULER_HEIGHT_PX, STRIP_ZOOM_STEPS,
     boutAt, filmBars, filmHolds, filmOutside, filmRect, filmSourceX, filmTicks, formatStripWindow, frameAtX,
     normalizeHalfSeconds, runningBarWidth, stripFilm, stripHoverText, stripLanes, stripScale, stripWanted,
     xOfFrame, zoomedHalfSeconds,
-} from './behavior-strip-model.js?v=c63e9c4a67a7';
-import { ABSENT_COLOR, onTimelineRangeSelect } from './behavior-timeline.js?v=c63e9c4a67a7';
-import { setInfoTip } from './info-tip.js?v=c63e9c4a67a7';
-import { ICON_INFO } from './plane-definition.js?v=c63e9c4a67a7';
-import { behaviors } from '../pose/behavior-ethogram.js?v=c63e9c4a67a7';
-import { hasBehaviorData, listBouts, runningStates } from '../pose/behavior-labels.js?v=c63e9c4a67a7';
-import { setStatus } from '../import-export/save-load.js?v=c63e9c4a67a7';
+} from './behavior-strip-model.js?v=e07833801178';
+import { ABSENT_COLOR, onTimelineRangeSelect } from './behavior-timeline.js?v=e07833801178';
+import { setInfoTip } from './info-tip.js?v=e07833801178';
+import { ICON_INFO } from './plane-definition.js?v=e07833801178';
+import { behaviors } from '../pose/behavior-ethogram.js?v=e07833801178';
+import { hasBehaviorData, listBouts, runningStates } from '../pose/behavior-labels.js?v=e07833801178';
+import { setStatus } from '../import-export/save-load.js?v=e07833801178';
 
 var ON_KEY = 'lucid.behaviorStrip';
 var WINDOW_KEY = 'lucid.behaviorStripWindow';

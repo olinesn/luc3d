@@ -294,7 +294,7 @@ group('real data: two DoublePoke clips, production 2D, no volume');
         }
         console.log(`    ${clip.name}: ${clip.cases.length} animal-frames, ${flagged} chains flagged: ${repaired} repaired (${resolved} points re-solved, ` +
             `${dropped} dropped), ${left} left as they were`);
-        // without a volume nothing is dropped: a chain no camera group fits stays as it was (July 13 24 of 30
+        // without a volume nothing is dropped: a chain no camera group fits stays as it was (the pile-up 24 of 30
         // repaired, the fight 21 of 29)
         ok(flagged >= 20 && broken === 0 && repaired + left === flagged && repaired >= 0.7 * flagged,
             `${clip.name}: every flagged chain is repaired to plausible or left as it was`);

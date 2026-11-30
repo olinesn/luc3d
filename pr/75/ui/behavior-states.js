@@ -40,25 +40,25 @@
 //             pose/behavior-discovery.js, pose/behavior-predictions.js, pose/behavior-ethogram.js,
 //             pose/behavior-tensor.js, import-export/save-load.js
 
-import { state } from './app-state.js?v=c63e9c4a67a7';
-import { sessionAnimals, animalColor, requestBehaviorRepaint, goToBehaviorFrame } from './behavior-coding.js?v=c63e9c4a67a7';
-import { behaviorConfirm } from './behavior-confirm.js?v=c63e9c4a67a7';
-import { detectionFps, sessionFps } from './behavior-detect.js?v=c63e9c4a67a7';
-import { showKpmsExportModal, showKpmsImportModal } from './behavior-kpms-modal.js?v=c63e9c4a67a7';
-import { showBehaviorDiscoveryModal } from './behavior-discovery-modal.js?v=c63e9c4a67a7';
-import { nextStateExample, clearStateExample, drawDiscoveryMap, discoveryBinAt, showDiscoveryBin } from './behavior-discovery.js?v=c63e9c4a67a7';
-import { openSessionByName } from './behavior-train.js?v=c63e9c4a67a7';
-import { setInfoTip } from './info-tip.js?v=c63e9c4a67a7';
-import { ICON_INFO } from './plane-definition.js?v=c63e9c4a67a7';
+import { state } from './app-state.js?v=e07833801178';
+import { sessionAnimals, animalColor, requestBehaviorRepaint, goToBehaviorFrame } from './behavior-coding.js?v=e07833801178';
+import { behaviorConfirm } from './behavior-confirm.js?v=e07833801178';
+import { detectionFps, sessionFps } from './behavior-detect.js?v=e07833801178';
+import { showKpmsExportModal, showKpmsImportModal } from './behavior-kpms-modal.js?v=e07833801178';
+import { showBehaviorDiscoveryModal } from './behavior-discovery-modal.js?v=e07833801178';
+import { nextStateExample, clearStateExample, drawDiscoveryMap, discoveryBinAt, showDiscoveryBin } from './behavior-discovery.js?v=e07833801178';
+import { openSessionByName } from './behavior-train.js?v=e07833801178';
+import { setInfoTip } from './info-tip.js?v=e07833801178';
+import { ICON_INFO } from './plane-definition.js?v=e07833801178';
 import {
     stateLayers, stateLayer, removeStateLayer, setStateName, stateName, stateLabel, stateSummary, stateEnrichment,
     statesToBouts, stateColor, layerAnimals, onStatesChange,
-} from '../pose/behavior-states.js?v=c63e9c4a67a7';
-import { discoveryResult } from '../pose/behavior-discovery.js?v=c63e9c4a67a7';
-import { setBehaviorRun, behaviorRunOf, runConfigPrint, runStateLayer } from '../pose/behavior-predictions.js?v=c63e9c4a67a7';
-import { behaviors, behaviorById, behaviorByName, addBehavior } from '../pose/behavior-ethogram.js?v=c63e9c4a67a7';
-import { hasIdentified3d, pick2dCamera } from '../pose/behavior-tensor.js?v=c63e9c4a67a7';
-import { markDirty, setStatus } from '../import-export/save-load.js?v=c63e9c4a67a7';
+} from '../pose/behavior-states.js?v=e07833801178';
+import { discoveryResult } from '../pose/behavior-discovery.js?v=e07833801178';
+import { setBehaviorRun, behaviorRunOf, runConfigPrint, runStateLayer } from '../pose/behavior-predictions.js?v=e07833801178';
+import { behaviors, behaviorById, behaviorByName, addBehavior } from '../pose/behavior-ethogram.js?v=e07833801178';
+import { hasIdentified3d, pick2dCamera } from '../pose/behavior-tensor.js?v=e07833801178';
+import { markDirty, setStatus } from '../import-export/save-load.js?v=e07833801178';
 
 /** The gutter name of the timeline's states group. */
 export var STATES_GROUP_NAME = 'States';

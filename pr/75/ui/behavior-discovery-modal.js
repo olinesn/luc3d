@@ -12,17 +12,17 @@
 //             pose/behavior-discovery.js, pose/behavior-ethogram.js, pose/behavior-labels.js,
 //             pose/behavior-states.js, import-export/save-load.js
 
-import { state } from './app-state.js?v=c63e9c4a67a7';
-import { sessionAnimals } from './behavior-coding.js?v=c63e9c4a67a7';
-import { runDiscovery, isDiscovering, DEFAULT_DISCOVERY_LAYER, splitLayerName } from './behavior-discovery.js?v=c63e9c4a67a7';
-import { setInfoTip } from './info-tip.js?v=c63e9c4a67a7';
-import { ICON_INFO } from './plane-definition.js?v=c63e9c4a67a7';
-import { persistSectionState } from './section-state.js?v=c63e9c4a67a7';
-import { MAX_BINS, NEIGHBORS, CLUSTER_SHARE } from '../pose/behavior-discovery.js?v=c63e9c4a67a7';
-import { behaviors, behaviorById } from '../pose/behavior-ethogram.js?v=c63e9c4a67a7';
-import { listBouts } from '../pose/behavior-labels.js?v=c63e9c4a67a7';
-import { stateLayer, cleanLayerName } from '../pose/behavior-states.js?v=c63e9c4a67a7';
-import { setStatus } from '../import-export/save-load.js?v=c63e9c4a67a7';
+import { state } from './app-state.js?v=e07833801178';
+import { sessionAnimals } from './behavior-coding.js?v=e07833801178';
+import { runDiscovery, isDiscovering, DEFAULT_DISCOVERY_LAYER, splitLayerName } from './behavior-discovery.js?v=e07833801178';
+import { setInfoTip } from './info-tip.js?v=e07833801178';
+import { ICON_INFO } from './plane-definition.js?v=e07833801178';
+import { persistSectionState } from './section-state.js?v=e07833801178';
+import { MAX_BINS, NEIGHBORS, CLUSTER_SHARE } from '../pose/behavior-discovery.js?v=e07833801178';
+import { behaviors, behaviorById } from '../pose/behavior-ethogram.js?v=e07833801178';
+import { listBouts } from '../pose/behavior-labels.js?v=e07833801178';
+import { stateLayer, cleanLayerName } from '../pose/behavior-states.js?v=e07833801178';
+import { setStatus } from '../import-export/save-load.js?v=e07833801178';
 
 var INFO = 'Groups each animal\'s poses into clusters with no labels, as B-SOiD does: features in 100 ms bins, PCA, UMAP, ' +
     'HDBSCAN, then a forest per cluster labels every frame. A cluster counts only if a second layout finds it again and it happens ' +
