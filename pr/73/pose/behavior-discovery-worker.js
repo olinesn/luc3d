@@ -19,8 +19,8 @@
  *   { id, type: 'done', result }             (typed arrays transferred)
  *   { id, type: 'error', message }
  */
-import { standardizeAndReduce, clusterLayouts } from './behavior-embedding.js?v=f94785f30c13';
-import { prepareUmap } from './behavior-umap.js?v=f94785f30c13';
+import { standardizeAndReduce, clusterLayouts } from './behavior-embedding.js?v=7e08afd8ad11';
+import { prepareUmap } from './behavior-umap.js?v=7e08afd8ad11';
 
 function transferables(value, out) {
     if (!value || typeof value !== 'object') return out;

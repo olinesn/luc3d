@@ -68,12 +68,12 @@
 // Depends on: pose/behavior-ethogram.js, pose/behavior-labels.js, pose/behavior-tensor.js,
 //             pose/behavior-states.js, pose/pose-data.js
 
-import { behaviorById, featureSettings, behaviorPost, exclusivePeers } from './behavior-ethogram.js?v=f94785f30c13';
-import { boutIntervals, labelBouts, behaviorFps } from './behavior-labels.js?v=f94785f30c13';
-import { resolveBody, POSE_CHECK_VERSION } from './behavior-tensor.js?v=f94785f30c13';
-import { stateLayer, layerPrint, cleanLayerName } from './behavior-states.js?v=f94785f30c13';
-import { FEATURE_SPEC_VERSION } from './behavior-features.js?v=f94785f30c13';
-import { POINT3D_STRIDE, points3dNodeCount } from './pose-data.js?v=f94785f30c13';
+import { behaviorById, featureSettings, behaviorPost, exclusivePeers } from './behavior-ethogram.js?v=7e08afd8ad11';
+import { boutIntervals, labelBouts, behaviorFps } from './behavior-labels.js?v=7e08afd8ad11';
+import { resolveBody, POSE_CHECK_VERSION } from './behavior-tensor.js?v=7e08afd8ad11';
+import { stateLayer, layerPrint, cleanLayerName } from './behavior-states.js?v=7e08afd8ad11';
+import { FEATURE_SPEC_VERSION } from './behavior-features.js?v=7e08afd8ad11';
+import { POINT3D_STRIDE, points3dNodeCount } from './pose-data.js?v=7e08afd8ad11';
 
 var SEP = '\u0001';
 

@@ -43,49 +43,49 @@
 //             ui/rendering.js, pose/behavior-ethogram.js, pose/behavior-labels.js,
 //             pose/behavior-predictions.js, import-export/save-load.js
 
-import { state } from './app-state.js?v=f94785f30c13';
+import { state } from './app-state.js?v=7e08afd8ad11';
 import {
     behaviorUi, codeBehavior, focalAnimal, setFocalAnimal, sessionAnimals, animalColor, selectedBehaviorId,
     selectBehavior, pickBehaviorTarget, cancelPendingTarget, clearArmedRange, armedRange, registerBehaviorRepaint,
     requestBehaviorRepaint, setBehaviorNavigator, goToBehaviorFrame, BOUT_LEAD_IN_SECONDS,
     behaviorBoxesVisible, setBehaviorBoxesVisible, pairGlyph, openBehaviorTab, setReviewFocus,
-} from './behavior-coding.js?v=f94785f30c13';
-import { toggleBehaviorMode, exitBehaviorMode, isBehaviorModeActive } from './behavior-mode.js?v=f94785f30c13';
-import { showEthogramModal, showMarkReviewedModal } from './behavior-ethogram-modal.js?v=f94785f30c13';
-import { showBehaviorImportModal, showBehaviorExportModal } from './behavior-io-modal.js?v=f94785f30c13';
-import { ABSENT_COLOR } from './behavior-timeline.js?v=f94785f30c13';
-import { behaviorStripOn, setBehaviorStripOn, setupBehaviorStrip, updateBehaviorStripFrame } from './behavior-strip.js?v=f94785f30c13';
+} from './behavior-coding.js?v=7e08afd8ad11';
+import { toggleBehaviorMode, exitBehaviorMode, isBehaviorModeActive } from './behavior-mode.js?v=7e08afd8ad11';
+import { showEthogramModal, showMarkReviewedModal } from './behavior-ethogram-modal.js?v=7e08afd8ad11';
+import { showBehaviorImportModal, showBehaviorExportModal } from './behavior-io-modal.js?v=7e08afd8ad11';
+import { ABSENT_COLOR } from './behavior-timeline.js?v=7e08afd8ad11';
+import { behaviorStripOn, setBehaviorStripOn, setupBehaviorStrip, updateBehaviorStripFrame } from './behavior-strip.js?v=7e08afd8ad11';
 import {
     detectAllFrames, detectAllSessions, detectThisFrame, frameReadout, onFrameReadout, detectionEnv, detectionFps, setupBehaviorDetection,
-} from './behavior-detect.js?v=f94785f30c13';
+} from './behavior-detect.js?v=7e08afd8ad11';
 import {
     classifierStatus, activeLearning, setActiveLearningBehavior, nextActiveItem, labelActiveItem, skipActiveItem,
     exportClassifiers, showImportClassifiers, fmt, setClassifierSessionSwitcher,
-} from './behavior-train.js?v=f94785f30c13';
-import { showBehaviorTrainModal } from './behavior-train-modal.js?v=f94785f30c13';
-import { onModelsChange, behaviorModels } from '../pose/behavior-classifier.js?v=f94785f30c13';
-import { showBehaviorRulesModal } from './behavior-rules-modal.js?v=f94785f30c13';
-import { behaviorConfirm } from './behavior-confirm.js?v=f94785f30c13';
-import { renderStatesSection, setupBehaviorStates } from './behavior-states.js?v=f94785f30c13';
-import { showKpmsExportModal, showKpmsImportModal } from './behavior-kpms-modal.js?v=f94785f30c13';
-import { showBehaviorDiscoveryModal } from './behavior-discovery-modal.js?v=f94785f30c13';
-import { setInfoTip } from './info-tip.js?v=f94785f30c13';
-import { ICON_INFO } from './plane-definition.js?v=f94785f30c13';
-import { isPanelOnScreen, onPanelRailChange } from './panel-rail.js?v=f94785f30c13';
-import { persistSectionStates } from './section-state.js?v=f94785f30c13';
-import { setHandler } from './settings.js?v=f94785f30c13';
-import { drawAllOverlays } from './rendering.js?v=f94785f30c13';
-import { behaviors, behaviorById } from '../pose/behavior-ethogram.js?v=f94785f30c13';
+} from './behavior-train.js?v=7e08afd8ad11';
+import { showBehaviorTrainModal } from './behavior-train-modal.js?v=7e08afd8ad11';
+import { onModelsChange, behaviorModels } from '../pose/behavior-classifier.js?v=7e08afd8ad11';
+import { showBehaviorRulesModal } from './behavior-rules-modal.js?v=7e08afd8ad11';
+import { behaviorConfirm } from './behavior-confirm.js?v=7e08afd8ad11';
+import { renderStatesSection, setupBehaviorStates } from './behavior-states.js?v=7e08afd8ad11';
+import { showKpmsExportModal, showKpmsImportModal } from './behavior-kpms-modal.js?v=7e08afd8ad11';
+import { showBehaviorDiscoveryModal } from './behavior-discovery-modal.js?v=7e08afd8ad11';
+import { setInfoTip } from './info-tip.js?v=7e08afd8ad11';
+import { ICON_INFO } from './plane-definition.js?v=7e08afd8ad11';
+import { isPanelOnScreen, onPanelRailChange } from './panel-rail.js?v=7e08afd8ad11';
+import { persistSectionStates } from './section-state.js?v=7e08afd8ad11';
+import { setHandler } from './settings.js?v=7e08afd8ad11';
+import { drawAllOverlays } from './rendering.js?v=7e08afd8ad11';
+import { behaviors, behaviorById } from '../pose/behavior-ethogram.js?v=7e08afd8ad11';
 import {
     onBehaviorChange, listBouts, runningStates, activeAt, timeBudget, orphanedAnimals, reassignAnimal,
     deleteBout, editBout, setBehaviorCursor, canUndoBehaviorEdit, undoBehaviorEdit, isRunning, closeRunningAtCursor,
     cancelRunning, hasBehaviorData, toggleState,
-} from '../pose/behavior-labels.js?v=f94785f30c13';
+} from '../pose/behavior-labels.js?v=7e08afd8ad11';
 import {
     reviewQueue, acceptPredictions, rejectPredictions, predictionStaleness, hasPredictions, clearBehaviorRuns,
     onPredictionsChange, behaviorRuns, behaviorRunOf, runStateLayer,
-} from '../pose/behavior-predictions.js?v=f94785f30c13';
-import { markDirty, setStatus } from '../import-export/save-load.js?v=f94785f30c13';
+} from '../pose/behavior-predictions.js?v=7e08afd8ad11';
+import { markDirty, setStatus } from '../import-export/save-load.js?v=7e08afd8ad11';
 
 var SECTIONS_KEY = 'lucid.behaviorSections';
 var MAX_LISTED_BOUTS = 500;

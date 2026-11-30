@@ -25,11 +25,11 @@
 
 import {
     FOREST_VERSION, typedToBase64, base64ToTyped, forestHash, forestProblem,
-} from '../pose/behavior-forest.js?v=f94785f30c13';
-import { FEATURE_SPEC_VERSION, WINDOW_SECONDS, BANDS } from '../pose/behavior-features.js?v=f94785f30c13';
-import { POSE_CHECK_VERSION } from '../pose/behavior-tensor.js?v=f94785f30c13';
-import { behaviorById, ingestEthogram } from '../pose/behavior-ethogram.js?v=f94785f30c13';
-import { modelProblems } from '../pose/behavior-classifier.js?v=f94785f30c13';
+} from '../pose/behavior-forest.js?v=7e08afd8ad11';
+import { FEATURE_SPEC_VERSION, WINDOW_SECONDS, BANDS } from '../pose/behavior-features.js?v=7e08afd8ad11';
+import { POSE_CHECK_VERSION } from '../pose/behavior-tensor.js?v=7e08afd8ad11';
+import { behaviorById, ingestEthogram } from '../pose/behavior-ethogram.js?v=7e08afd8ad11';
+import { modelProblems } from '../pose/behavior-classifier.js?v=7e08afd8ad11';
 
 /** The `format` field of a model file. */
 export var MODEL_FILE_FORMAT = 'lucid-behavior-model';

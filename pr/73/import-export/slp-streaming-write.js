@@ -53,17 +53,17 @@
  * streams from the columnar store untouched.
  */
 
-import { _buildSioPoints } from './file-io.js?v=f94785f30c13';
-import { points3dNodeCount } from '../pose/pose-data.js?v=f94785f30c13';
-import { headerVideoForOutsideFrames } from './outside-frames.js?v=f94785f30c13';
-import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=f94785f30c13';
-import { writeVisibilityMetadata } from './visibility-metadata.js?v=f94785f30c13';
-import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=f94785f30c13';
-import { identityCatalogFinder, storeRowLabels, writeFileLabels } from './detection-labels.js?v=f94785f30c13';
-import { writePlaneMetadata } from './plane-metadata.js?v=f94785f30c13';
-import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=f94785f30c13';
-import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=f94785f30c13';
-import { buildBehaviorEvents, keptVideoRecords } from './behavior-events.js?v=f94785f30c13';
+import { _buildSioPoints } from './file-io.js?v=7e08afd8ad11';
+import { points3dNodeCount } from '../pose/pose-data.js?v=7e08afd8ad11';
+import { headerVideoForOutsideFrames } from './outside-frames.js?v=7e08afd8ad11';
+import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=7e08afd8ad11';
+import { writeVisibilityMetadata } from './visibility-metadata.js?v=7e08afd8ad11';
+import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=7e08afd8ad11';
+import { identityCatalogFinder, storeRowLabels, writeFileLabels } from './detection-labels.js?v=7e08afd8ad11';
+import { writePlaneMetadata } from './plane-metadata.js?v=7e08afd8ad11';
+import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=7e08afd8ad11';
+import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=7e08afd8ad11';
+import { buildBehaviorEvents, keptVideoRecords } from './behavior-events.js?v=7e08afd8ad11';
 
 function numAt(arr, i, dflt) {
     if (!arr || i < 0 || i >= arr.length) return dflt === undefined ? 0 : dflt;

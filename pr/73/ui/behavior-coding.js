@@ -24,15 +24,15 @@
 //             pose/behavior-labels.js, import-export/save-load.js,
 //             ui/id-switch-highlight.js (the node mask boxes share)
 
-import { state } from './app-state.js?v=f94785f30c13';
-import { behaviorById } from '../pose/behavior-ethogram.js?v=f94785f30c13';
+import { state } from './app-state.js?v=7e08afd8ad11';
+import { behaviorById } from '../pose/behavior-ethogram.js?v=7e08afd8ad11';
 import {
     labelRange, clearRange, toggleState, noteBehaviorFps, listBouts, activeAt, hasBehaviorData, runningStates,
-} from '../pose/behavior-labels.js?v=f94785f30c13';
-import { setStatus } from '../import-export/save-load.js?v=f94785f30c13';
-import { sessionFps } from './behavior-detect.js?v=f94785f30c13';
-import { idSwitchBoxNodeMask } from './id-switch-highlight.js?v=f94785f30c13';
-import { showPanelTab } from './panel-rail.js?v=f94785f30c13';
+} from '../pose/behavior-labels.js?v=7e08afd8ad11';
+import { setStatus } from '../import-export/save-load.js?v=7e08afd8ad11';
+import { sessionFps } from './behavior-detect.js?v=7e08afd8ad11';
+import { idSwitchBoxNodeMask } from './id-switch-highlight.js?v=7e08afd8ad11';
+import { showPanelTab } from './panel-rail.js?v=7e08afd8ad11';
 
 var ui = { focal: null, selected: null, rangeIn: null, rangeOut: null, pending: null, mode: false, review: null };
 
