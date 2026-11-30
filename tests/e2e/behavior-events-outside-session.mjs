@@ -788,8 +788,9 @@ try {
             await posesAndBouts(loader, 'two sessions, this loader opens the first', twoSessionsBoth, [
                 entry('session 0 first camera', posesOf(0), [10, 30]),
                 entry('session 0 camera 1', posesOf(1), []),
-                entry('b0.mp4', posesOf(2), [110]),
-                entry('b1.mp4', posesOf(3), [130]),
+                // The session this loader does not open is kept whole: its videos are its cameras.
+                entry('session 1 first camera', posesOf(2), [110]),
+                entry('session 1 camera 1', posesOf(3), [130]),
                 entry('other.mp4', posesOf(4), [300, 310, 320, 330]),
             ]);
         }
@@ -832,8 +833,9 @@ try {
                 await posesAndBoutsOf(loader, 'two sessions Python wrote, this loader opens the first', twoSessionsFile, [
                     entry('session 0 first camera', posesOf(0), [10]),
                     entry('session 0 camera 1', posesOf(1), []),
-                    entry('b0.mp4', posesOf(2), [110]),
-                    entry('b1.mp4', posesOf(3), [130]),
+                    // The session this loader does not open is kept whole: its videos are its cameras.
+                    entry('session 1 first camera', posesOf(2), [110]),
+                    entry('session 1 camera 1', posesOf(3), [130]),
                     entry('other.mp4', posesOf(4), [300]),
                 ]);
             }

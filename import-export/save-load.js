@@ -994,7 +994,11 @@ async function buildSlpBytes(opts) {
 
         // Merge into combined Labels
         allLabeledFrames = allLabeledFrames.concat(sessLabels.labeledFrames || [], sessOutside ? sessOutside.labeledFramesFor(sessLabels) : []);
-        allVideos = allVideos.concat(sessLabels.videos || [], sessListed.videos);
+        // The cameras' videos, then those with kept poses or suggestions, then those only a
+        // bout names (`buildSlpLabelsAllViews`' `lucidCameraVideoCount`).
+        var sessOwnVideos = sessLabels.videos || [];
+        var nCamVideos = sessLabels.lucidCameraVideoCount != null ? sessLabels.lucidCameraVideoCount : sessOwnVideos.length;
+        allVideos = allVideos.concat(sessOwnVideos.slice(0, nCamVideos), sessListed.videos, sessOwnVideos.slice(nCamVideos));
         if (hasImages) noteEmbeddedVideos(sessLabels.sessions[0], sessionVideoFilesForSave(sess), imagePlan);
         for (var sk = 0; sk < (sessLabels.skeletons || []).length; sk++) {
             var skel = sessLabels.skeletons[sk];

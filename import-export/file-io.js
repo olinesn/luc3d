@@ -3778,6 +3778,9 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outs
     if (outside && outside.videos.length) {
         labels.videos = labels.videos.filter(function (v) { return outside.videos.indexOf(v) < 0; });
     }
+    // The cameras' videos come first; after them, those only a bout names, which the
+    // caller lists after `outside`'s (cameras, videos with poses, videos with only bouts).
+    labels.lucidCameraVideoCount = sioVideos.length;
     return labels;
 }
 

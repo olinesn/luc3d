@@ -19196,7 +19196,10 @@ session's resident/total) rather than truncate silently. Covered by
 - `buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outside)` builds the full typed graph (RecordingSession /
   FrameGroup / InstanceGroup with `instance3d`, `identity`, and `metadata.lucid`), and
   the session's behavior events (`outside`: `outsideFramesForSave`'s result or the
-  caller's stand-in, whose `listedVideos` puts a kept event on its video's entry)
+  caller's stand-in, whose `listedVideos` puts a kept event on its video's entry). Its
+  Labels list the cameras' videos, then any only a bout names (`lucidCameraVideoCount`
+  says where the cameras end); `outside`'s are left to the caller, which lists them in
+  between
   that `saveSlpToBytes` serializes as **SLP 2.8**: 3D points + grouping go to the
   columnar `/session_data` group and `sessions_json` stays slim (calibration +
   video map + session metadata + frame-group range). It writes each session's
