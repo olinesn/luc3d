@@ -148,7 +148,7 @@ export function svd3x4(A) {
 //
 // `triangulatePointDLT` used to build A as an array of row arrays, then
 // `matTranspose` + `matMul` (fresh arrays) and the generic `jacobiEigen`, which
-// allocates four arrays per Givens rotation. Profiled on HardFight_1kModels that
+// allocates four arrays per Givens rotation. Profiled on an 8-camera recording that
 // was ~5 s of an 8.6 s DLT Triangulate All and ~5 s of Track All, mostly
 // allocation and GC. The kernel below builds the same A entries and the same
 // k-ordered sums for M = AᵀA (starting from 0, as matMul does), so M is
@@ -990,7 +990,7 @@ function projectAndJacobian(point, P) {
 // step. Through `projectAndJacobianCamera` each projection allocated a result
 // object, Ju/Jv arrays (twice), the 2x2 distortion Jacobian, an [u, v] pair for
 // `distortJacobian` and another from `Camera.distortPoint` — ~11.6 s of GC in an
-// 80 s Refined Triangulate All on HardFight_1kModels. These write into a
+// 80 s Refined Triangulate All on an 8-camera recording. These write into a
 // caller-owned scratch `out = {u, v, Ju: Float64Array(3), Jv: Float64Array(3)}`
 // instead, with the SAME expressions as `projectAndJacobian`,
 // `distortJacobian` and `Camera.distortPoint` (including their differing
@@ -1883,9 +1883,10 @@ export function triangulateAndReproject(instanceGroup, cameras, options) {
     // Skeleton check (pose/skeleton-check.js): a chain whose bones break their usual lengths gets the fewest point
     // changes that make it plausible. Each point may take a re-solve from a group of cameras that agree; with a
     // matched volume also the volume's point or the plain solve's (ungated, through the same threshold rule: what an
-    // unfused Triangulate gives); or be dropped. A point that never changes: without a volume, one every camera agrees
-    // on; with one, one the plain solve and the volume put within `chainAgreeMm` of each other. With a volume its own
-    // chains (by name, from its file) are checked instead of the skeleton's.
+    // unfused Triangulate gives); and, only with a volume, be dropped (without one nothing independent says a point
+    // is wrong: a pile-up's frame 105,413 lost a right nose). A point that never changes: without a volume, one every
+    // camera agrees on; with one, one the plain solve and the volume put within `chainAgreeMm` of each other. With a
+    // volume its own chains (by name, from its file) are checked instead of the skeleton's.
     let skeletonInfo = null;
     if (wantCheck) {
         const useVol = !!(volume && volAnimal >= 0);
@@ -1907,7 +1908,7 @@ export function triangulateAndReproject(instanceGroup, cameras, options) {
                 if (!useVol) return c;
                 const P = getPlain(), q = 3 * k, qv = voff + q;
                 const pOk = fin(P, q), vOk = fin(V, qv);
-                // with a volume, a point is locked only where the plain solve and the volume agree (the volfuse
+                // with a volume, a point is locked only where the plain solve and the volume agree (the volumetric
                 // study's rule): cameras that all agree may share one 2D mistake, which the volume can overrule
                 if (pOk && vOk && Math.hypot(P[q] - V[qv], P[q + 1] - V[qv + 1], P[q + 2] - V[qv + 2]) <= agreeMm) {
                     return { locked: true, cands: [] };
@@ -1916,8 +1917,8 @@ export function triangulateAndReproject(instanceGroup, cameras, options) {
                 if (pOk) { const X = [P[q], P[q + 1], P[q + 2]]; cands.push({ X: X, kind: 'plain', support: c.supportOf(X) }); }
                 if (vOk) { const X = [V[qv], V[qv + 1], V[qv + 2]]; cands.push({ X: X, kind: 'volume', support: c.supportOf(X) }); }
                 return { locked: false, cands: cands };
-            });
-            skeletonInfo = { chainsRepaired: sk.chains, nodesResolved: sk.changed.subset || 0,
+            }, { allowDrop: useVol });   // without a volume a point is re-solved or kept, never dropped
+            skeletonInfo = { chainsRepaired: sk.chains, chainsPartial: sk.partial, nodesResolved: sk.changed.subset || 0,
                 nodesFromSolve: sk.changed.plain || 0, nodesFromVolume: sk.changed.volume || 0, nodesDropped: sk.dropped };
         }
     }
@@ -2410,7 +2411,7 @@ export function cameraCenter(P) {
 // `backProjectToRay(s)` derive from P alone (its null vector, and M⁻¹ with the
 // centre −M⁻¹·p4). Track All asks for the rays once per detection per frame,
 // and recomputing their geometry — then a 4x4 Jacobi eigen-solve plus four
-// matMuls — was ~6.8 s of a 17 s run on HardFight_1kModels. Keyed by the P
+// matMuls — was ~6.8 s of a 17 s run on an 8-camera recording. Keyed by the P
 // array itself (`Camera.projectionMatrix` is cached per camera) and VALIDATED
 // on every hit against a snapshot of its 12 entries, so a P mutated in place
 // recomputes rather than returning stale geometry. A hit returns exactly what
