@@ -179,7 +179,7 @@ import {
   videoPathCandidates,
   writeGeoJSON,
   writeSkeletonJson
-} from "./chunk-X76PRJK6.js?v=f5e88e38cd56";
+} from "./chunk-X76PRJK6.js?v=8aeb034a127a";
 import {
   Camera,
   CameraGroup,
@@ -208,7 +208,7 @@ import {
   predictedPointsFromArray,
   predictedPointsFromDict,
   rodriguesTransformation
-} from "./chunk-H7G4PJNA.js?v=f5e88e38cd56";
+} from "./chunk-H7G4PJNA.js?v=8aeb034a127a";
 import {
   CLOUD_SCHEMES,
   DEFAULT_MAX_BYTES,
@@ -235,7 +235,7 @@ import {
   stripCrossOriginHeaders,
   urlFromConfirmation,
   withRetries
-} from "./chunk-YS7Q6CO6.js?v=f5e88e38cd56";
+} from "./chunk-YS7Q6CO6.js?v=8aeb034a127a";
 export {
   AUTO_VIDEO_MATCHER,
   AnnotationType,

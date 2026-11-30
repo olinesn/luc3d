@@ -12,30 +12,30 @@
  */
 
 import { Camera, Skeleton, Instance, Identity,
-         toBoxedPoints3d, hasPoint3d, points3dNodeCount } from '../pose/pose-data.js?v=f5e88e38cd56';
-import { validateSkeletonCompatibility } from './slp-merge.js?v=f5e88e38cd56';
-import { getOrComputeReprojectedInstance, sweepLazyFrameWindows, reprojectPointsCamera } from '../pose/triangulation.js?v=f5e88e38cd56';
-import { createProgressPacer } from '../ui/loading-overlay.js?v=f5e88e38cd56';
+         toBoxedPoints3d, hasPoint3d, points3dNodeCount } from '../pose/pose-data.js?v=8aeb034a127a';
+import { validateSkeletonCompatibility } from './slp-merge.js?v=8aeb034a127a';
+import { getOrComputeReprojectedInstance, sweepLazyFrameWindows, reprojectPointsCamera } from '../pose/triangulation.js?v=8aeb034a127a';
+import { createProgressPacer } from '../ui/loading-overlay.js?v=8aeb034a127a';
 // Only pulls in the two dependency-free `ui/` leaf modules — safe for this
 // module's graph.
-import { writeVisibilityMetadata } from './visibility-metadata.js?v=f5e88e38cd56';
-import { isNewerSlpFormatError } from '../loading/slp-format-check.js?v=f5e88e38cd56';
-import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=f5e88e38cd56';
-import { identityCatalogFinder, typedFileLabels, writeFileLabels } from './detection-labels.js?v=f5e88e38cd56';
-import { writePlaneMetadata } from './plane-metadata.js?v=f5e88e38cd56';
-import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=f5e88e38cd56';
-import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=f5e88e38cd56';
-import { buildBehaviorEvents, fileEventsOf } from './behavior-events.js?v=f5e88e38cd56';
+import { writeVisibilityMetadata } from './visibility-metadata.js?v=8aeb034a127a';
+import { isNewerSlpFormatError } from '../loading/slp-format-check.js?v=8aeb034a127a';
+import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=8aeb034a127a';
+import { identityCatalogFinder, typedFileLabels, writeFileLabels } from './detection-labels.js?v=8aeb034a127a';
+import { writePlaneMetadata } from './plane-metadata.js?v=8aeb034a127a';
+import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=8aeb034a127a';
+import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=8aeb034a127a';
+import { buildBehaviorEvents, fileEventsOf } from './behavior-events.js?v=8aeb034a127a';
 
 // Moved to DOM-free modules (shared with the command-line LUCID), re-exported
 // here for existing callers: the `.slp` readers and point matchers
 // (./slp-read.js), the calibration parsers (./calibration-parse.js), and the
 // save's Labels builders (./slp-labels-build.js).
-export { parseSlpH5, parseSlpWithRawFallback, parseSlpViaSleapIO, instancePointsMatch, instanceMatchesPoints } from './slp-read.js?v=f5e88e38cd56';
-import { parseSlpH5 } from './slp-read.js?v=f5e88e38cd56';
-export { parseCalibrationTOML, parseCalibrationJSON } from './calibration-parse.js?v=f5e88e38cd56';
-import { parseCalibrationTOML, parseCalibrationJSON } from './calibration-parse.js?v=f5e88e38cd56';
-export { makePooledSioInstances, buildSlpLabelsAllViews } from './slp-labels-build.js?v=f5e88e38cd56';
+export { parseSlpH5, parseSlpWithRawFallback, parseSlpViaSleapIO, instancePointsMatch, instanceMatchesPoints } from './slp-read.js?v=8aeb034a127a';
+import { parseSlpH5 } from './slp-read.js?v=8aeb034a127a';
+export { parseCalibrationTOML, parseCalibrationJSON } from './calibration-parse.js?v=8aeb034a127a';
+import { parseCalibrationTOML, parseCalibrationJSON } from './calibration-parse.js?v=8aeb034a127a';
+export { makePooledSioInstances, buildSlpLabelsAllViews } from './slp-labels-build.js?v=8aeb034a127a';
 
 // ============================================
 // Generic file picker
@@ -2555,7 +2555,7 @@ var ROWS_WORKER_QUEUE = 8;
  * every pending and later call.
  */
 function _startRowsWorker(shell) {
-    var w = new Worker(new URL('import-export/slp-rows-worker.js?v=f5e88e38cd56', document.baseURI), { type: 'module' });
+    var w = new Worker(new URL('import-export/slp-rows-worker.js?v=8aeb034a127a', document.baseURI), { type: 'module' });
     var h = { failed: null, inFlight: 0, waiters: [] };
     var readyFns, doneFns;
     h.ready = new Promise(function (res, rej) { readyFns = [res, rej]; });
