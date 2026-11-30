@@ -3762,6 +3762,7 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outs
         session: session, video: sioVideos[0] || null, videos: sioVideos, listedVideos: outside ? outside.listedVideos : null,
         identities: sioIdentities, tracks: tracks,
     }]);
+    var nCameraVideos = sioVideos.length;   // `new SIO.Labels` appends an event's video to this very list
     var labels = new SIO.Labels({
         labeledFrames: labeledFrames,
         videos: sioVideos,
@@ -3780,7 +3781,7 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outs
     }
     // The cameras' videos come first; after them, those only a bout names, which the
     // caller lists after `outside`'s (cameras, videos with poses, videos with only bouts).
-    labels.lucidCameraVideoCount = sioVideos.length;
+    labels.lucidCameraVideoCount = nCameraVideos;
     return labels;
 }
 
