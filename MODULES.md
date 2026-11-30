@@ -10838,7 +10838,7 @@ match only says why.
 **Matching an animal.** `userInstancesAt(session, cam, frame)`: the resident
 frame's user instances (grouped and unlinked), sorted into the file's order by
 `_rawInstIndex` (lazy) or `_fileRow` (eager: `tagFileRow` in pose/pose-data.js —
-the eager readers list grouped instances before unlinked ones; on the real DPBox
+the eager readers list grouped instances before unlinked ones; on a real lab project's
 labels, LUC3D's own order failed the distance check on 9 of the 31 misread rows,
 and with `_fileRow` none fails, as on the lazy load), when every one has it; else
 a lazy project's store rows (`lazyLoader.getFrameSync`, file order) for a frame
