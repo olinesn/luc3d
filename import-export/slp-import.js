@@ -18,7 +18,6 @@ import { hasRealCalibration, cameraNamesFromVideos } from '../pose/placeholder-c
 import {
     parseSlpH5, parseSlpViaSleapIO, parseSlpWithRawFallback, instanceMatchesPoints, parsePoints3dH5, pickFiles,
 } from './file-io.js';
-import { slpReadErrorStatus } from '../loading/slp-format-check.js';
 import {
     validateSkeletonCompatibility, mergeTracksIntoSession,
     mergeSlpFramesIntoSession, rebuildInstanceGroupsForFrames, videosClaimedBy, cameraOfClaimedVideos,
@@ -50,7 +49,7 @@ import { dropGroupDerivedReprojections } from '../pose/lazy-residency.js';
 import { adoptIdentityMetadata, adoptTypedLabels } from './detection-labels.js';
 import { remapGlobalTrackToSession, nulledNodesFromOcclusion } from './import-track-resolve.js';
 import {
-    fileSkeletons, groupsAcrossSkeletonsRefusal, headerVideoOfRecord, keepOtherSkeletonFrames, keepOutsideFrames,
+    fileSkeletons, groupLinksPoseNotShown, groupsAcrossSkeletonsRefusal, headerVideoOfRecord, keepGroupAside, keepOtherSkeletonFrames, keepOutsideFrames,
     keptOutsideCounts, noteVideoReaders, outsideFramesNote, sessionSkeletonEntry,
 } from './outside-frames.js';
 import { keepSuggestions } from './kept-suggestions.js';
@@ -84,7 +83,9 @@ import { recomputeUploadedCameras } from '../loading/session-loader.js';
 import { populateViewStrip, populateSessionStrip } from '../ui/sessions-panes.js';
 import { getLoadingProgressModal } from '../ui/loading-progress-modal.js';
 import { readVisibilityMetadata } from './visibility-metadata.js';
-import { readPlaneMetadata, resetPlaneState } from './plane-metadata.js';
+import { readOutlineFlagsMetadata } from './outline-flags-metadata.js';
+import { readPlaneMetadata, resetPlaneState, planeMetadataConflict } from './plane-metadata.js';
+import { slpReadErrorStatus } from '../loading/slp-format-check.js';
 import { readBehaviorMetadata, resetBehaviorState } from './behavior-metadata.js';
 import { sessionEventScope } from './behavior-events.js';
 
@@ -98,11 +99,12 @@ import { sessionEventScope } from './behavior-events.js';
  *
  * @param {File} file
  * @param {(msg:string)=>void} onProgress
+ * @param {{poseDetail?: boolean}} [opts] - see `parseSlpViaSleapIO`
  * @returns {Promise<Object>} slpData
  */
-async function parseSlpForImport(file, onProgress) {
-    if (/\.slp$/i.test(file.name || '')) return await parseSlpWithRawFallback(file, onProgress);
-    return await parseSlpH5(file, onProgress);
+export async function parseSlpForImport(file, onProgress, opts) {
+    if (/\.slp$/i.test(file.name || '')) return await parseSlpWithRawFallback(file, onProgress, opts);
+    return await parseSlpH5(file, onProgress, opts);
 }
 
 /**
@@ -135,6 +137,42 @@ function openEmbeddedFrames(slpFile) {
             fail('Frame worker failed: ' + (err.message || 'unknown'));
         };
     });
+}
+
+/**
+ * After a save: read the project's images from the file they were just written to. If that
+ * file replaced the one they were read from, the old workers' File no longer reads at all.
+ * Either way the project no longer depends on the file it came from. Leaves everything as
+ * it was if the saved file does not hold every image.
+ *
+ * @param {File} slpFile - the saved file
+ * @param {Array} plan - what went in it (`import-export/slp-image-save.js`)
+ */
+export async function readImagesFromSavedFile(slpFile, plan) {
+    var opened = await openEmbeddedFrames(slpFile);
+    var infos = plan.map(function (entry) {
+        return opened.videos.find(function (v) { return v.idx === entry.index; });
+    });
+    var missing = infos.findIndex(function (info, i) {
+        return !info || info.frameCount !== plan[i].decoder.videoInfo.frameCount;
+    });
+    if (missing >= 0) {
+        opened.worker.terminate();
+        throw new Error('video' + plan[missing].index + ' does not hold its images');
+    }
+    plan.forEach(function (entry, i) { entry.decoder.readFrom(opened.worker, infos[i], slpFile); });
+
+    // Anything else: a deleted session's images are gone for good, and any other view
+    // still needs the file it reads.
+    var saved = new Set(plan.map(function (entry) { return entry.decoder; }));
+    var stillUsed = new Set();
+    (state.videoFiles || []).forEach(function (vf) {
+        if (!(vf.decoder instanceof EmbeddedVideoDecoder) || saved.has(vf.decoder)) return;
+        if (vf.sessionIdx === -1) vf.decoder.close();
+        else stillUsed.add(vf.decoder._worker);
+    });
+    state.frameWorkers.forEach(function (worker) { if (!stillUsed.has(worker)) worker.terminate(); });
+    state.frameWorkers = [opened.worker].concat(Array.from(stillUsed));
 }
 
 /**
@@ -714,6 +752,12 @@ export async function reconstructInstanceGroupsFromSessionLazy(session, typedSes
         var groups = [];
         for (var igi = 0; igi < typedIGs.length; igi++) {
             var typedIG = typedIGs[igi];
+            // A member on a skeleton this session does not show: the group stays
+            // whole, out of the session, and goes back as it was.
+            if (groupLinksPoseNotShown(typedIG, loader)) {
+                keepGroupAside(session, fgFrameIdx, typedIG, loader);
+                continue;
+            }
             var igLucid = (typedIG.metadata && typedIG.metadata.lucid) || {};
             var instanceMetaMap = igLucid.instanceMeta || {};
 
@@ -803,7 +847,7 @@ export async function reconstructInstanceGroupsFromSessionLazy(session, typedSes
             groups.push(group);
             restoredGroups++;
         }
-        session.instanceGroups.set(fgFrameIdx, groups);
+        if (groups.length > 0 || typedIGs.length === 0) session.instanceGroups.set(fgFrameIdx, groups);
         typedSession.frameGroups.delete(fgKeys[fki]); // release typed group as we consume it
 
         if (_now() - _ty > _yieldMs) {
@@ -1053,8 +1097,7 @@ export async function restoreGroupingAndUnlink(session, slpData, slpSessIdx, opt
 }
 
 /**
- * Open a `.slp` (or analysis `.h5`) as the project, replacing the open one.
- *
+ * Open an `.slp` (or analysis `.h5`) as the project, replacing the open one.
  * @param {File} slpFile
  * @param {?FileSystemFileHandle} [fileHandle]  its handle, File ▸ Save's target
  *   from then on; without one Save asks where to write.
@@ -1205,10 +1248,12 @@ export async function handleLoadSlpFile(slpFile, fileHandle) {
         }
 
         var embeddedFrames = null;   // this file's frame worker, once a session needs it
+        var embeddedVideosTaken = new Set();   // its videos some session's camera holds
         // Whether the session loaded last — the one left active — has 3D.
         var lastSessionHas3d = false;
         // Video indices some session reads; frames on any other are kept aside below.
         var claimedVideos = new Set();
+        var planeConflictSessions = [];   // sessions whose planes are not the project's
         // Who reads each of them, for the poses on another skeleton (kept aside too).
         var videoReaders = new Map();
         // Each session with its cameras' videos, for its suggestions below.
@@ -1373,14 +1418,24 @@ export async function handleLoadSlpFile(slpFile, fileHandle) {
             if (fileVideo && !fileVideo.embedded) session.fileVideos.set(videoIdxToCameraName[fvk], fileVideo);
         }
         readVisibilityMetadata(session, earlyVisibility);
+        readOutlineFlagsMetadata(session, earlyVisibility);   // flags on bad outlines
         // Temporal Smoothing's last run (the groups' sources come with the 3D).
         readSmoothingMetadata(session, earlyVisibility);
         // The ethogram (first session read) and this session's behavior bouts.
         readBehaviorMetadata(session, earlyVisibility, slpData.behaviorEvents,
             sessionEventScope(slpData.sessions, slpData.videos.length, slpSessIdx));
         // Define Planes state — pool/planes/origin from the first session that
-        // carries them, this session's per-view 2D onto this session.
-        readPlaneMetadata(session, earlyVisibility);
+        // carries them, this session's per-view 2D onto this session. A session
+        // with other planes (one a save kept whole from a file added to this
+        // project) names other nodes by the same ids: its 2D would land on them.
+        var sessPlaneConflict = planeMetadataConflict(earlyVisibility);
+        if (sessPlaneConflict) {
+            console.warn('[load-slp] not reading the plane state of session "' + sessName + '" — ' + sessPlaneConflict);
+            session.planePlacements = new Map();
+            planeConflictSessions.push(sessName);
+        } else {
+            readPlaneMetadata(session, earlyVisibility);
+        }
 
         // Populate FrameGroups from worker's frames array (yield every 20K for UI)
         var BATCH = 20000;
@@ -1504,6 +1559,10 @@ export async function handleLoadSlpFile(slpFile, fileHandle) {
                 if (!evInfo) continue;
                 var evCamName = videoIdxToCameraName[evi]
                     || (cameras.length > 0 ? cameras[evi % cameras.length].name : 'cam_' + evi);
+                // A second video on one camera has no place in a saved file.
+                if (!state.videoFiles.some(function (vf) { return vf.sessionIdx === slpSessIdx && vf.assignedCamera === evCamName; })) {
+                    embeddedVideosTaken.add(evInfo.key);
+                }
                 var evWidth = evInfo.width || 0;
                 var evHeight = evInfo.height || 0;
 
@@ -1538,6 +1597,7 @@ export async function handleLoadSlpFile(slpFile, fileHandle) {
                 var decoder = new EmbeddedVideoDecoder({
                     worker: frameWorker,
                     videoInfo: evInfo,
+                    sourceFile: slpFile,
                     cacheSize: 60,
                     minFrames: evLabeled.length > 0 ? evLabeled[evLabeled.length - 1] + 1 : 0,
                 });
@@ -1998,6 +2058,11 @@ export async function handleLoadSlpFile(slpFile, fileHandle) {
         }
 
         clearDirty();
+        // Images no session holds would not be in a save, so this file can't be the save target.
+        state.embeddedImagesLeftOut = embeddedFrames ? embeddedFrames.videos.filter(function (v) {
+            return v.frameCount > 0 && !embeddedVideosTaken.has(v.key);
+        }).length : 0;
+
         hideLoading();
         var statusParts = [state.sessions.length + ' session(s)', (state.session ? state.session.skeleton : skeleton).nodes.length + ' nodes'];
         if (state.session) statusParts.push(state.session.numFrames.toLocaleString('en-US') + ' labeled frames');
@@ -2011,6 +2076,9 @@ export async function handleLoadSlpFile(slpFile, fileHandle) {
         });
         var outsideNote = outsideFramesNote(keptOutsideCounts(state.sessions));
         if (outsideNote) loadWarn.push(outsideNote);
+        if (planeConflictSessions.length) {
+            loadWarn.push('the planes of ' + planeConflictSessions.join(', ') + ' are not this project\'s, so they are not open and a save replaces them');
+        }
         // Videos that matched no camera (a session whose load failed is gone).
         unboundVideoWarn.forEach(function (u) {
             if (state.sessions.indexOf(u.session) < 0) return;
@@ -2038,6 +2106,10 @@ export async function handleLoadSlpFile(slpFile, fileHandle) {
         console.error('[load-slp] FATAL:', err);
         hideLoading();
         setStatus('SLP load error: ' + err.message, 'error');
+        // A load that fails part way has already replaced the open project with part of
+        // this one: Save must not write that over the file.
+        if (fileHandle && state.slpFileHandle === fileHandle) state.slpFileHandle = null;
+        return false;   // not opened: the menus must not make it the save target
     }
 }
 
@@ -2337,6 +2409,7 @@ export async function handleAddSlp() {
                 var mDecoder = new EmbeddedVideoDecoder({
                     worker: frameWorker,
                     videoInfo: mevInfo,
+                    sourceFile: slpFile,
                     cacheSize: 60,
                     minFrames: mLabeled.length > 0 ? mLabeled[mLabeled.length - 1] + 1 : 0,
                 });

@@ -185,7 +185,7 @@ export function suggestionsForSave(session, listed) {
         // Two embedded records can share one source video, and a closed session's
         // video can already be in the header.
         if (listed.videos.indexOf(video) < 0) listed.videos.push(video);
-        if (row.video.eventRecord) listed.listedVideos.set(row.video.eventRecord, video);
+        if (row.video.eventRecord && listed.listedVideos) listed.listedVideos.set(row.video.eventRecord, video);
     });
     return function (cameraVideos) {
         var videoOfCamera = new Map();

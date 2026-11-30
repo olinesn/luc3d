@@ -60,7 +60,7 @@ import { isNewerSlpFormatError } from '../loading/slp-format-check.js';
 import { pickFiles, parseCalibrationJSON, exportCalibrationTOML, downloadTOML, parseSlpH5 } from '../import-export/file-io.js';
 import { handleLoadCalibration, handleLoadVideos, handleLoadMultiSession,
          loadSingleSessionFromCache, handleEmptySession, showSessionModeModal, autoAssignVideosToCameras } from '../loading/session-loader.js';
-import { OnDemandVideoDecoder, VideoController, hasEmbeddedVideos } from '../loading/video.js';
+import { OnDemandVideoDecoder, VideoController } from '../loading/video.js';
 import { loadDemoProject } from '../loading/demo-project.js';
 
 // Pass 3i-1: tracker functions moved out of app.js.
@@ -69,10 +69,10 @@ import { trackCurrentFrame, trackAll, findMatchForSelected } from '../pose/track
 import { wireAnimalCountField } from './animal-count-field.js';
 import { wireTailMarkField } from './tail-mark-field.js';
 import { wireReprojThresholdField } from './reproj-threshold-field.js';
-import { wireSkeletonCheckField } from './skeleton-check-field.js';
-import { wireToolbarMenuKeys, returnFocusTo } from './toolbar-menu-keys.js';
 import { wireVolumeFusionField } from './volume-fusion-field.js';
 import { handleLoadVolume3d } from '../import-export/volume3d-file.js';
+import { wireSkeletonCheckField } from './skeleton-check-field.js';
+import { wireToolbarMenuKeys, keyboardFocus, returnFocusTo } from './toolbar-menu-keys.js';
 // Track Frame Range (#212): the Track Frame split button's dropdown entry.
 import { showTrackRangeModal } from './track-range-modal.js';
 import { showAlignViewsModal } from './view-align-modal.js';
@@ -93,7 +93,7 @@ import { installSeekbarTicks, refreshSeekbarTicks } from './seekbar-ticks.js';
 import { triangulateCurrentFrame, triangulateAllFrames } from '../pose/triangulation.js';
 // User settings: default triangulation method + editable keyboard bindings.
 import { getDefaultTriangulationMethod, setDefaultTriangulationMethod, onDefaultTriangulationMethodChange, setHandler,
-         dispatchEvent, matchesBinding, getActions, formatBinding, getSmoothingParams, setSmoothingParams,
+         dispatchEvent, getActions, formatBinding, getSmoothingParams, setSmoothingParams,
          onSmoothingParamsChange } from './settings.js';
 // luc3d #134: post-triangulation temporal smoothing of the 3D tracks.
 import { smoothSessionAsync, smoothFrame, unsmoothSession, resolveSmoothingParams, hasSmoothed3d,
@@ -139,6 +139,8 @@ import {
     nameExists, countNulledByCamera, deleteTrackAt, deleteIdentityAt,
 } from './track-identity-ops.js';
 import { setSessionRotation } from './video-filters.js';
+import { refreshOutlinePanel, flagOutlineUnderPointer } from './outline-flags-panel.js';
+import { toggleOutlineBrush } from './outline-brush.js';
 
 /**
  * The handle File ▸ Save may write back to for a file opened with
@@ -1205,8 +1207,7 @@ export function setupMenus() {
         if (document.getElementById('trailCustomModal')) return;
         // Keyboard focus comes back to the item that opened the dialog, or the
         // next Tab would start over at the top of the page. A pointer's was released.
-        var opener = document.activeElement;
-        var returnFocus = opener && opener.matches(':focus-visible') ? opener : null;
+        var opener = keyboardFocus();
         var rate = trailRate(state.fps);
         var overlay = document.createElement('div');
         overlay.className = 'multi-frame-modal-overlay';
@@ -1268,8 +1269,8 @@ export function setupMenus() {
         }
         function close() {
             document.removeEventListener('keydown', onKey, true);
+            returnFocusTo(opener);
             overlay.remove();
-            if (returnFocus) returnFocusTo(returnFocus);
         }
         function apply() {
             if (seconds == null) return;
@@ -1622,9 +1623,9 @@ export function setupMenus() {
                 if (e.name === 'AbortError') { setStatus('Cancelled', 'warning'); return; }
                 handleLoadProject();
             }
-            // Never a file with embedded images: a save writes no images, so it would
+            // Never a file with images no session holds: a save leaves them out, so it would
             // destroy them. The next Save asks where to save instead.
-            if (hasEmbeddedVideos(state)) state.slpFileHandle = null;
+            if (state.embeddedImagesLeftOut > 0) state.slpFileHandle = null;
         } else {
             handleLoadProject();
         }
@@ -1689,7 +1690,7 @@ export function setupMenus() {
                     if (slpFiles.length === 0) { setStatus('No file selected', 'warning'); return; }
                     handleLoadSlpFile(slpFiles[0]);
                 }
-                if (hasEmbeddedVideos(state)) state.slpFileHandle = null;   // see menuLoadProject
+                if (state.embeddedImagesLeftOut > 0) state.slpFileHandle = null;   // see menuLoadProject
             } else {
                 var slpFiles = await pickFiles({ accept: '.slp,.h5' });
                 if (slpFiles.length === 0) { setStatus('No file selected', 'warning'); return; }
@@ -2445,6 +2446,9 @@ export function setupUI() {
     setHandler('togglePredicted', function () { toggleVisCheckbox('visPredicted'); });
     setHandler('toggleReproj', function () { toggleVisCheckbox('visReprojections'); });
     setHandler('toggleErrors', function () { toggleVisCheckbox('visErrors'); });
+    setHandler('toggleOutlines', function () { toggleVisCheckbox('visOutlines'); });
+    setHandler('flagOutline', function () { flagOutlineUnderPointer(); });
+    setHandler('outlineBrush', function () { toggleOutlineBrush(); });
     setHandler('singleViewMode', function () { enterSingleViewMode(); showViewIndicator(); });
     setHandler('gridMode', function () { setGridMode(); showViewIndicator(); });
     // Triangulate uses the Settings default method (DLT/BA).
@@ -2649,6 +2653,13 @@ export function setupUI() {
                 nPairs > 0 ? 'info' : 'warning');
         });
     }
+    setupVisSlider('visOutlineFill', 'visOutlineFillVal', 'pct');
+    // Animal outlines: what is painted only, plus the Outlines tab's on/off line.
+    var visOutlinesEl = document.getElementById('visOutlines');
+    if (visOutlinesEl) visOutlinesEl.addEventListener('change', function () {
+        drawAllOverlays(state.currentFrame);
+        refreshOutlinePanel();
+    });
 
     // Checkbox toggles. `visUnlinkedBadge` only changes what is PAINTED — it
     // cannot hide the instance a selection points at, so the deselect sweep below
@@ -2740,9 +2751,10 @@ export function setupUI() {
         'vis3dLabelSize', 'vis3dSphereSize', 'vis3dPyramidLength',
         'vis3dNodeSize', 'vis3dEdgeWeight', 'vis3dBrightness',
         'visSymmetryEdgeWeight',
+        'visOutlineFill',
     ];
     var visCheckIds = ['visLegend', 'visUser', 'visPredicted', 'visReprojections', 'visErrors',
-        'visUnlinkedBadge', 'visSymmetryEdges',
+        'visUnlinkedBadge', 'visSymmetryEdges', 'visOutlines',
         'vis3dLabelShow', 'vis3dSphereShow', 'vis3dPyramidShow',
         'vis3dNodeShow', 'vis3dEdgeShow'].concat(planeVisCheckIds);
     var visStyleIds = [
@@ -3317,9 +3329,9 @@ export function setupUI() {
     wireAnimalCountField();
     wireTailMarkField();
     wireReprojThresholdField();
+    wireVolumeFusionField();
     wireSkeletonCheckField();
     wireToolbarMenuKeys();
-    wireVolumeFusionField();
 
     // Context menu for instance groups
     document.getElementById('ctxUnlinkGroup').addEventListener('click', function () {

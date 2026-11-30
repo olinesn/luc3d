@@ -19,7 +19,9 @@ import { createProgressPacer } from '../ui/loading-overlay.js';
 // Only pulls in the two dependency-free `ui/` leaf modules — safe for this
 // module's graph.
 import { writeVisibilityMetadata } from './visibility-metadata.js';
+import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js';
 import { isNewerSlpFormatError } from '../loading/slp-format-check.js';
+import { guardH5Status } from '../loading/h5-status-guard.js';
 import { writeFrameIdentityMetadata } from './frame-identity-metadata.js';
 import { identityCatalogFinder, typedFileLabels, writeFileLabels } from './detection-labels.js';
 import { writePlaneMetadata } from './plane-metadata.js';
@@ -141,12 +143,13 @@ export function parseCalibrationTOML(text) {
     const cameras = [];
 
     // Split into sections by [section_name] headers
-    // Match lines like [cam_0], [cam_1], [metadata], etc.
-    const sectionRegex = /^\[([^\]]+)\]\s*$/gm;
+    // Match lines like [cam_0], [cam_1], [metadata], etc. TOML also allows
+    // indentation, spaces inside the brackets and a comment after the header
+    const sectionRegex = /^[ \t]*\[([^\[\]\n]+)\][ \t]*(?:#[^\n]*)?\r?$/gm;
     const sections = [];
     let match;
     while ((match = sectionRegex.exec(text)) !== null) {
-        sections.push({ name: match[1], start: match.index + match[0].length });
+        sections.push({ name: match[1].trim(), start: match.index + match[0].length });
     }
 
     for (let i = 0; i < sections.length; i++) {
@@ -160,6 +163,9 @@ export function parseCalibrationTOML(text) {
         // Parse key-value pairs from the section body
         const props = parseTOMLSection(body);
 
+        // A field the file leaves out keeps its default; one it holds must be
+        // numbers of the right shape (a truncated file ends mid-array)
+        checkCalibrationFields(props, section.name);
         const name = props.name || section.name;
         const size = props.size || [640, 480];
         const matrix = props.matrix || [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -171,6 +177,26 @@ export function parseCalibrationTOML(text) {
     }
 
     return cameras;
+}
+
+const isNumberRow = (v, n) => Array.isArray(v) && (n === undefined || v.length === n)
+    && v.every(x => typeof x === 'number' && Number.isFinite(x));
+const isMatrix3 = v => Array.isArray(v) && v.length === 3 && v.every(r => isNumberRow(r, 3));
+
+/** Throw, naming the section and field, on a camera field present but not numbers of its shape. */
+function checkCalibrationFields(props, sectionName) {
+    const rules = {
+        size: [v => isNumberRow(v, 2), '2 numbers'],
+        matrix: [isMatrix3, 'a 3x3 matrix of numbers'],
+        distortions: [v => isNumberRow(v), 'an array of numbers'],
+        rotation: [v => isNumberRow(v, 3) || isMatrix3(v), '3 numbers or a 3x3 matrix'],
+        translation: [v => isNumberRow(v, 3), '3 numbers'],
+    };
+    for (const [key, [ok, want]] of Object.entries(rules)) {
+        if (!(key in props) || ok(props[key])) continue;
+        const shown = String(JSON.stringify(props[key])).replace(/(\\u0000)+/g, '…').slice(0, 60);
+        throw new Error(`Calibration [${sectionName}] ${key} is not ${want} (reads ${shown}); is the file complete?`);
+    }
 }
 
 /**
@@ -185,8 +211,8 @@ function parseTOMLSection(body) {
     const lines = body.split('\n');
 
     for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line || line.startsWith('#') || line.startsWith('[')) continue;
+        const line = stripTOMLComment(lines[i]).trim();
+        if (!line || line.startsWith('[')) continue;
 
         const eqIdx = line.indexOf('=');
         if (eqIdx === -1) continue;
@@ -194,8 +220,19 @@ function parseTOMLSection(body) {
         const key = line.substring(0, eqIdx).trim();
         let value = line.substring(eqIdx + 1).trim();
 
-        // Remove quotes for string values
-        if (value.startsWith('"') && value.endsWith('"')) {
+        // A multi-line array (as tomli_w writes long rows) continues on the
+        // following lines until its brackets balance
+        while (value.startsWith('[') && bracketDepth(value) > 0 && i + 1 < lines.length) {
+            value += ' ' + stripTOMLComment(lines[++i]).trim();
+        }
+
+        // A "basic" string takes TOML's escapes (Python's `toml` writes `\\` and `\"`);
+        // a 'literal' string takes none
+        if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+            result[key] = unescapeTOMLBasicString(value.slice(1, -1));
+            continue;
+        }
+        if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) {
             result[key] = value.slice(1, -1);
             continue;
         }
@@ -214,6 +251,65 @@ function parseTOMLSection(body) {
     }
 
     return result;
+}
+
+/** A TOML line without its `# comment`; a '#' inside a "basic" or 'literal' string stays. */
+function stripTOMLComment(line) {
+    let quote = null;
+    for (let k = 0; k < line.length; k++) {
+        const ch = line[k];
+        if (quote) {
+            if (ch === '\\' && quote === '"') k++;
+            else if (ch === quote) quote = null;
+        } else if (ch === '"' || ch === "'") quote = ch;
+        else if (ch === '#') return line.substring(0, k);
+    }
+    return line;
+}
+
+const TOML_ESCAPES = { b: '\b', t: '\t', n: '\n', f: '\f', r: '\r', e: '\x1b', '"': '"', '\\': '\\' };
+
+/** The text of a TOML basic string's body: `\\`, `\"`, `\n`, `\uXXXX`, `\UXXXXXXXX`, ... decoded; an escape TOML doesn't define stays as written. */
+function unescapeTOMLBasicString(body) {
+    return body.replace(/\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|x([0-9a-fA-F]{2})|(.))/g, (whole, u4, u8, x2, ch) => {
+        const hex = u4 || u8 || x2;
+        if (hex) {
+            const cp = parseInt(hex, 16);
+            return cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF) ? String.fromCodePoint(cp) : whole;
+        }
+        return Object.prototype.hasOwnProperty.call(TOML_ESCAPES, ch) ? TOML_ESCAPES[ch] : whole;
+    });
+}
+
+/** `text` as a TOML basic string, quotes included: `\\`, `\"` and control characters escaped, all else as is. */
+function quoteTOMLString(text) {
+    return '"' + String(text).replace(/[\\"\u0000-\u001f\u007f]/g, ch => {
+        switch (ch) {
+            case '\\': return '\\\\';
+            case '"': return '\\"';
+            case '\b': return '\\b';
+            case '\t': return '\\t';
+            case '\n': return '\\n';
+            case '\f': return '\\f';
+            case '\r': return '\\r';
+            default: return '\\u' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0');
+        }
+    }) + '"';
+}
+
+/** Open '[' minus closing ']' in a TOML value, ignoring brackets inside strings. */
+function bracketDepth(text) {
+    let depth = 0, inString = false;
+    for (let k = 0; k < text.length; k++) {
+        const ch = text[k];
+        if (inString) {
+            if (ch === '\\') k++;
+            else if (ch === '"') inString = false;
+        } else if (ch === '"') inString = true;
+        else if (ch === '[') depth++;
+        else if (ch === ']') depth--;
+    }
+    return depth;
 }
 
 // ============================================
@@ -244,9 +340,26 @@ export function parseCalibrationJSON(text) {
     const data = JSON.parse(text);
     const cameras = [];
 
-    const camArray = data.cameras || data;
+    const camArray = (data && data.cameras) || data;
     if (!Array.isArray(camArray)) {
         throw new Error('JSON calibration must contain a "cameras" array or be an array');
+    }
+
+    // Each element must be a camera: an object with at least one calibration
+    // key. Anything else (a camera name, a number, another tool's K/R/t keys)
+    // would otherwise default to an identity camera at the world origin.
+    const CALIB_KEYS = ['matrix', 'dist', 'distortions', 'rvec', 'rotation', 'tvec', 'translation'];
+    for (let i = 0; i < camArray.length; i++) {
+        const c = camArray[i];
+        if (c === null || typeof c !== 'object' || Array.isArray(c)) {
+            throw new Error('JSON calibration: camera ' + i + ' is not a camera object (got '
+                + JSON.stringify(c) + ')');
+        }
+        if (!CALIB_KEYS.some(function (k) { return c[k] != null; })) {
+            throw new Error('JSON calibration: camera ' + i
+                + (c.name ? ' ("' + c.name + '")' : '')
+                + ' has none of ' + CALIB_KEYS.join(', '));
+        }
     }
 
     for (let i = 0; i < camArray.length; i++) {
@@ -419,7 +532,7 @@ export function exportCalibrationTOML(cameras) {
     for (let i = 0; i < cameras.length; i++) {
         const c = cameras[i];
         toml += '[cam_' + i + ']\n';
-        toml += 'name = "' + c.name + '"\n';
+        toml += 'name = ' + quoteTOMLString(c.name) + '\n';
         toml += 'size = ' + JSON.stringify(c.size) + '\n';
         toml += 'matrix = ' + JSON.stringify(c.matrix) + '\n';
         toml += 'distortions = ' + JSON.stringify(c.dist) + '\n';
@@ -889,7 +1002,8 @@ export function downloadTOML(tomlContent, filename) {
 let _h5wasmReady = null;
 
 /**
- * Initialize h5wasm (loads WASM binary once).
+ * Initialize h5wasm (loads WASM binary once). The one way to `window.h5wasm`, because
+ * it is what guards it (`loading/h5-status-guard.js`).
  * @returns {Promise<Object>} The h5wasm module
  */
 export async function initH5wasm() {
@@ -903,7 +1017,7 @@ export async function initH5wasm() {
             new Promise(function(_, reject) {
                 setTimeout(function() { reject(new Error('h5wasm init timed out (15s)')); }, 15000);
             })
-        ]);
+        ]).then(function() { guardH5Status(h5wasm); });
     }
     await _h5wasmReady;
     return h5wasm;
@@ -3303,12 +3417,14 @@ export function makePooledSioInstances(SIO, skeleton, numNodes) {
  * @param {Session} session
  * @param {Array} views - Array of view objects with .name, .videoWidth, .videoHeight, .frameCount
  * @param {Array} videoFiles - Array of videoFile objects
+ * @param {?Map<Object, ?number[]>} [placeOf] - instances whose place in the file a caller
+ *   needs (`instancePlacesForSave`); set to `[labeled frame, place in it]` when written
  * @param {?{videos: Array, listedVideos: Map}} [outside] - the session's poses on videos
- *   no camera has (`outsideFramesForSave`): their videos go in the list after the cameras,
- *   and the session's events on them on those entries
+ *   no camera has (`outsideFramesForSave`; the caller lists their videos after the
+ *   cameras): the session's events on them go on those entries
  * @returns {Object} sleap-io.js Labels instance
  */
-export function buildSlpLabelsAllViews(session, views, videoFiles, outside) {
+export function buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outside) {
     var SIO = window.SleapIO;
     if (!SIO) throw new Error('sleap-io.js not loaded');
 
@@ -3445,6 +3561,8 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, outside) {
     // when it holds a non-default value, so an untouched project's bytes are
     // unchanged (tests/e2e/save-golden-digest.mjs).
     writeVisibilityMetadata(sioSession.metadata.lucid, session);
+    // Flags on bad animal outlines (Outlines tab), only when there are some.
+    writeOutlineFlagsMetadata(sioSession.metadata.lucid, session);
     // Define Planes state: the project-scoped pool/planes/origin (identical in
     // every session's dict) plus THIS session's per-view 2D. Same omit-the-
     // defaults rule, so a project that never opened the feature is unchanged.
@@ -3489,6 +3607,11 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, outside) {
             return sioInst;
         }
 
+        function _addToFrame(frameInstances, inst) {
+            if (placeOf && placeOf.has(inst)) placeOf.set(inst, [labeledFrames.length, frameInstances.length]);
+            frameInstances.push(_getOrCreateSioInst(inst));
+        }
+
         // Create per-camera LabeledFrames from grouped + ungrouped instances
         var lfByCamera = new Map();
         for (var [camName3, camInstances] of fg.instances) {
@@ -3499,13 +3622,13 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, outside) {
 
             var frameInstances = [];
             for (var ii = 0; ii < camInstances.length; ii++) {
-                frameInstances.push(_getOrCreateSioInst(camInstances[ii]));
+                _addToFrame(frameInstances, camInstances[ii]);
             }
 
             // Also add ungrouped instances for this camera
             var ulList = fg.getUnlinkedInstances(camName3);
             for (var ui = 0; ui < ulList.length; ui++) {
-                frameInstances.push(_getOrCreateSioInst(ulList[ui].instance));
+                _addToFrame(frameInstances, ulList[ui].instance);
             }
 
             if (frameInstances.length > 0) {
@@ -3523,7 +3646,7 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, outside) {
             if (!ulVideo || !ulSioCam) continue;
             var ulFrameInsts = [];
             for (var ui2 = 0; ui2 < ulInstList.length; ui2++) {
-                ulFrameInsts.push(_getOrCreateSioInst(ulInstList[ui2].instance));
+                _addToFrame(ulFrameInsts, ulInstList[ui2].instance);
             }
             if (ulFrameInsts.length > 0) {
                 var ulLf = new SIO.LabeledFrame({ video: ulVideo, frameIdx: frameIdx, instances: ulFrameInsts });
@@ -3633,7 +3756,7 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, outside) {
     }]);
     return new SIO.Labels({
         labeledFrames: labeledFrames,
-        videos: outside ? sioVideos.concat(outside.videos) : sioVideos,
+        videos: sioVideos,
         skeletons: [skeleton],
         tracks: tracks,
         identities: sioIdentities,
@@ -4034,6 +4157,7 @@ export function parseSlpH5(file, onProgress, opts) {
             type: 'parse', file: file,
             columnar: !!(opts && opts.columnar),
             formatOnly: !!(opts && opts.formatOnly),
+            poseDetail: !!(opts && opts.poseDetail),
         });
     });
 }
@@ -4096,9 +4220,11 @@ export async function checkSlpFileFormat(file) {
  *
  * @param {File} file - The .slp file
  * @param {Function} [onProgress] - Optional progress callback `(msg) => void`
- * @param {{lazy?: boolean}} [opts] - `lazy`: read the poses as columns and build no
- *   frames (`frames` is empty, `store` is the file's `LazyDataStore`), for a file whose
- *   poses go straight into a lazy project's store
+ * @param {{poseDetail?: boolean, lazy?: boolean}} [opts] - `poseDetail`: every pose keeps its
+ *   reader's instance as `_typed`, for a caller keeping them all aside (outside-frames.js).
+ *   A file with more than one skeleton always does. `lazy`: read the poses as columns and
+ *   build no frames (`frames` is empty, `store` is the file's `LazyDataStore`), for a file
+ *   whose poses go straight into a lazy project's store
  * @returns {Promise<Object>} `slpData` matching parseSlpH5's result shape
  */
 export async function parseSlpViaSleapIO(file, onProgress, opts) {
@@ -4164,10 +4290,11 @@ export async function parseSlpViaSleapIO(file, onProgress, opts) {
                 var instData = _typedInstanceToSlpData(lfInsts[ii], typedTracks, skelEntry.nodes.length, PredictedInstance);
                 // The record itself: a save writes it back untouched if the session
                 // does not show this skeleton (outside-frames.js).
-                if (manySkeletons) instData._typed = lfInsts[ii];
+                if (manySkeletons || (opts && opts.poseDetail)) instData._typed = lfInsts[ii];
                 instances.push(instData);
             }
-            if (instances.length > 0) skelEntry.frames.push({ frameIdx: lf.frameIdx, videoIdx: videoIdx, instances: instances });
+            // `fileRow`: what a session's group members name this frame by.
+            if (instances.length > 0) skelEntry.frames.push({ frameIdx: lf.frameIdx, videoIdx: videoIdx, fileRow: li, instances: instances });
         }
     }
     // An unused skeleton left at the head of the list must not hide every pose.
@@ -4300,16 +4427,17 @@ async function rawWorkerCanStandIn(file) {
  *
  * @param {File} file
  * @param {(msg:string)=>void} [onProgress]
+ * @param {{poseDetail?: boolean}} [opts] - see `parseSlpViaSleapIO`
  * @returns {Promise<Object>} slpData
  */
-export async function parseSlpWithRawFallback(file, onProgress) {
+export async function parseSlpWithRawFallback(file, onProgress, opts) {
     try {
-        return await parseSlpViaSleapIO(file, onProgress);
+        return await parseSlpViaSleapIO(file, onProgress, opts);
     } catch (err) {
         // Too new for this reader is too new for the raw worker as well.
         if (isNewerSlpFormatError(err) || (err && err.failedRead) || !(await rawWorkerCanStandIn(file))) throw err;
         console.warn('[slp-read] sleap-io.js streaming read failed — falling back to the raw h5wasm worker:', err);
-        return await parseSlpH5(file, onProgress);
+        return await parseSlpH5(file, onProgress, opts);
     }
 }
 

@@ -147,6 +147,94 @@ function mediaEvent(el, type, ms) {
     });
 }
 
+/** How long seekVideoFrame waits, after `seeked`, for the seek's frame to be presented. */
+export var HTML5_FRAME_WAIT_MS = 1000;
+
+/**
+ * Seek `el` to `time` and resolve once `drawImage(el)` gives the frame there:
+ * after `seeked` AND the seek's `requestVideoFrameCallback`. True once `seeked`
+ * fired; false on a video error or no `seeked` within `seekMs` (5 s).
+ *
+ * `seeked` alone is not enough: Chrome fires it before the new frame reaches the
+ * element's compositor, and a `drawImage` in between paints the frame the seek
+ * LEFT. On Linux CI (Chrome, two test files at a time) html5-step-mid-frame got
+ * the previous frame on about 1 step in 60, forward and back. The seek's
+ * video-frame callback is the moment that frame becomes the one drawn.
+ *
+ * - The callback is registered BEFORE the seek starts, so a frame presented
+ *   before `seeked` still counts. One that comes before `seeked` more than a
+ *   frame from `time` is a frame still on its way from the old position (just
+ *   after playback) and is skipped. Firefox's `mediaTime` echoes the seek
+ *   target, which passes.
+ * - No wait without `requestVideoFrameCallback`, in a hidden page (its callbacks
+ *   run in rendering steps, which a hidden page does not take; the page going
+ *   hidden mid-wait ends it), or when `time` is already `currentTime` (Chrome
+ *   fires `seeked` but presents no frame).
+ * - A frame that never comes ends the wait HTML5_FRAME_WAIT_MS after `seeked`,
+ *   with a warning: long past the few-ms lag behind the stale picture, so the
+ *   fallback does not bring it back. Measured: the callback comes 7–17 ms after
+ *   the seek starts in Chromium on macOS, with and without load, on every seek
+ *   that moves `currentTime`, the same frame's included.
+ */
+export function seekVideoFrame(el, time, fps, seekMs) {
+    return new Promise(function (resolve) {
+        var doc = typeof document !== "undefined" ? document : null;
+        var period = fps > 0 ? 1 / fps : 1 / 30;
+        var waitFrame = typeof el.requestVideoFrameCallback === "function"
+            && !(doc && doc.visibilityState === "hidden")
+            && el.currentTime !== time;
+        var seeked = false, framed = !waitFrame, done = false;
+        var rvfcId = null, frameTimer = null, seekTimer = null;
+        function finish(ok) {
+            if (done) return;
+            done = true;
+            el.removeEventListener("seeked", onSeeked);
+            el.removeEventListener("error", onError);
+            if (doc && waitFrame) doc.removeEventListener("visibilitychange", onVisibility);
+            if (rvfcId != null && typeof el.cancelVideoFrameCallback === "function") el.cancelVideoFrameCallback(rvfcId);
+            clearTimeout(seekTimer);
+            clearTimeout(frameTimer);
+            resolve(ok);
+        }
+        function settle() { if (seeked && framed) finish(true); }
+        function onFrame(now, md) {
+            rvfcId = null;
+            if (done) return;
+            if (seeked || !md || !(Math.abs(md.mediaTime - time) > period)) {
+                framed = true;
+                settle();
+            } else {
+                rvfcId = el.requestVideoFrameCallback(onFrame);
+            }
+        }
+        function onSeeked() {
+            seeked = true;
+            if (!framed) {
+                frameTimer = setTimeout(function () {
+                    videoLog("No video frame " + HTML5_FRAME_WAIT_MS + " ms after the seek to "
+                        + time.toFixed(4) + " s; drawing the <video> anyway", "warn");
+                    finish(true);
+                }, HTML5_FRAME_WAIT_MS);
+            }
+            settle();
+        }
+        function onError() { finish(false); }
+        function onVisibility() {
+            if (doc.visibilityState !== "hidden") return;
+            framed = true;
+            settle();
+        }
+        el.addEventListener("seeked", onSeeked);
+        el.addEventListener("error", onError);
+        if (waitFrame) {
+            rvfcId = el.requestVideoFrameCallback(onFrame);
+            if (doc) doc.addEventListener("visibilitychange", onVisibility);
+        }
+        seekTimer = setTimeout(function () { finish(false); }, seekMs || 5000);
+        el.currentTime = time;
+    });
+}
+
 /**
  * Whether mp4box's `onReady` info describes a FRAGMENTED MP4, whose samples are
  * listed in the fragments still to come rather than in the moov. `isFragmented`
@@ -1224,9 +1312,7 @@ export class OnDemandVideoDecoder {
             if (el.readyState < 1) await mediaEvent(el, "loadedmetadata");
             var t = this.html5SeekTime(frameIndex);
             if (el.currentTime !== t || el.readyState < 2) {
-                var seeked = mediaEvent(el, "seeked");
-                el.currentTime = t;
-                await seeked;
+                if (!(await seekVideoFrame(el, t, this._fps))) return null;
             }
             // close() / switchSource() may have run while we waited
             if (el !== this._peekEl || this._peekSource !== source || el.readyState < 2) return null;
@@ -1303,13 +1389,10 @@ export class OnDemandVideoDecoder {
             // one on 1 pause in 10 by skipping the seek (`_html5Moved`).
             var framePeriod = (this._fps > 0) ? (1 / this._fps) : (1 / 30);
             var currentTime = this._videoEl.currentTime;
+            // Draw only once the seek's frame is presented, not at `seeked`:
+            // Chrome can still paint the frame the seek left (seekVideoFrame).
             if (this._html5Moved || Math.abs(currentTime - time) > framePeriod / 2) {
-                var seekPromise = new Promise(function (resolve) {
-                    self._videoEl.addEventListener("seeked", function () { resolve(); }, { once: true });
-                    setTimeout(resolve, 5000);
-                });
-                this._videoEl.currentTime = time;
-                await seekPromise;
+                await seekVideoFrame(this._videoEl, time, this._fps);
                 this._html5Moved = false;
             }
 
@@ -1906,6 +1989,7 @@ export class EmbeddedVideoDecoder {
      * @param {Object} options
      * @param {Worker} options.worker - frame-worker.js Worker instance
      * @param {Object} options.videoInfo - Video metadata from SLPPackageReader.getVideos()
+     * @param {File} options.sourceFile - The file holding the images, which a save copies them from
      * @param {number} [options.cacheSize=60] - Number of decoded ImageBitmaps to cache
      * @param {number} [options.minFrames=0] - Frames to count even past the last image:
      *   the labeled frames, or those after it could not be reached
@@ -1913,6 +1997,7 @@ export class EmbeddedVideoDecoder {
     constructor(options) {
         this._worker = options.worker;
         this._videoInfo = options.videoInfo;
+        this.sourceFile = options.sourceFile || null;
         this.cacheSize = options.cacheSize || 60;
         this.cache = new Map();
         this._pending = new Map();
@@ -1962,7 +2047,7 @@ export class EmbeddedVideoDecoder {
         // Listen for frame responses from the worker
         var self = this;
         this._messageHandler = function (e) {
-            if (e.data.type === 'frame' && e.data.videoKey === info.key) {
+            if (e.data.type === 'frame' && e.data.videoKey === self._videoInfo.key) {
                 self._handleFrameResult(e.data);
             }
         };
@@ -1970,6 +2055,31 @@ export class EmbeddedVideoDecoder {
 
         videoLog("EmbeddedVideoDecoder: " + info.frameCount + " embedded frames, " +
             width + "x" + height + ", videoKey=" + info.key);
+    }
+
+    /** What the file says about this video (`SLPPackageReader.getVideos`). */
+    get videoInfo() {
+        return this._videoInfo;
+    }
+
+    /**
+     * Read these same images from another file: one a save has just written them to,
+     * same frames in the same order. A frame still on its way from the old worker comes
+     * back empty, and the decoded frames stay, being the same pictures.
+     *
+     * @param {Worker} worker - frame-worker.js, open on `sourceFile`
+     * @param {Object} videoInfo - this video's entry there
+     * @param {File} sourceFile
+     */
+    readFrom(worker, videoInfo, sourceFile) {
+        if (this._closed) return;
+        this._worker.removeEventListener('message', this._messageHandler);
+        for (var p of this._pending.values()) p.resolve(null);
+        this._pending.clear();
+        this._worker = worker;
+        this._videoInfo = videoInfo;
+        this.sourceFile = sourceFile;
+        this._worker.addEventListener('message', this._messageHandler);
     }
 
     /** @private */
@@ -2108,13 +2218,6 @@ export class EmbeddedVideoDecoder {
     }
 }
 
-/** Whether any of the project's videos is embedded in a `.slp` it was opened from. */
-export function hasEmbeddedVideos(state) {
-    return (state.videoFiles || []).some(function (vf) {
-        return vf.decoder instanceof EmbeddedVideoDecoder;
-    });
-}
-
 /**
  * Close a project's embedded images before it is replaced. Their decoders are
  * not in the decoder pool, each keeps its decoded frames, and its worker's
@@ -2126,6 +2229,7 @@ export function closeEmbeddedFrames(state) {
     });
     (state.frameWorkers || []).forEach(function (worker) { worker.terminate(); });
     state.frameWorkers = [];
+    state.embeddedImagesLeftOut = 0;
 }
 
 // ---------------------------------------------------------------------------
