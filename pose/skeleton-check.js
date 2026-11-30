@@ -16,8 +16,8 @@
  *      every bone inside: each point keeps its place, takes a candidate (a re-solve from a group of cameras that
  *      agree, from the core; with a volume also its point or the plain solve's), or, only when the caller allows it
  *      (`allowDrop`: with a volume), is dropped (no 3D). Without a volume nothing independent says a point is wrong:
- *      a short bone may mean its other end is, and a dropped nose that was right is a loss (judged by eye on July 13
- *      frame 105,413). Kept points must stay linked to an anchor through present bones, so a drop cannot cut a
+ *      a short bone may mean its other end is, and a dropped nose that was right is a loss (judged by eye on a pile-up of three
+ *      mice, frame 105,413). Kept points must stay linked to an anchor through present bones, so a drop cannot cut a
  *      wrong piece loose. A LOCKED point (every camera
  *      that sees it agrees) never changes. Ties go to fewer drops, then to better-supported candidates, then to the
  *      smallest move. A chain no repair makes plausible is left as it is. Never a whole chain at once: one wrong

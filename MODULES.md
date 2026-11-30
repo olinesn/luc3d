@@ -4505,7 +4505,7 @@ ranges gets the fewest point changes that make it plausible, each to a candidate
 pair of the cameras that see the point is triangulated, the cameras within `subsetPx` (12) of that point's
 reprojection form a group, each group of 2+ is re-solved (DLT) from its own detections, the `maxCandidates` (3)
 largest offered — or, only with a matched volume, dropped (NaN; `checkChains`' `allowDrop`: without one nothing
-independent says a point is wrong, and July 13 frame 105,413 lost a right nose). A point seen by 3+ cameras that all
+independent says a point is wrong, and a pile-up's frame 105,413 lost a right nose). A point seen by 3+ cameras that all
 agree with it is locked. Candidates use
 every detection, from a copy taken before the threshold rule. The result then carries `skeleton: {chainsRepaired,
 nodesResolved, nodesDropped}`; without the option it is exactly the old one (no `skeleton` key).
