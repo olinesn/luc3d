@@ -17,6 +17,8 @@
  *  4. Files Python wrote: twins read the same, frames land on the right video, what a save
  *     can't keep is said on the console, images show.
  *  5. The byte count of the Open card works on columns, and a sliced read equals a whole one.
+ *     5b. A pool of workers (a project reopen) reads the columns, pose and /session_data,
+ *     spread over its workers, and gives what one worker gives, type for type.
  *  6. lzf is refused everywhere with one clear message, in every layout, and that refusal
  *     changes nothing and is never a save target. So is an unknown `required_features` entry.
  *  7. 3.0 tables that contradict each other are refused, naming the table, with no retry
@@ -807,6 +809,98 @@ try {
         check(r.diffs.length === 0, 'a sliced read gives every column the same values and type', JSON.stringify(r.diffs));
         check(r.typeDiffs.length === 0, 'every column is held in the type the 2.x twin gives', JSON.stringify(r.typeDiffs));
         check(r.types.x === 'Float32Array' && r.types.visible === 'Uint8Array' && r.types.track === 'Float64Array', 'coordinates narrowed to 32 bits where exact, 64-bit ids become doubles, flags one byte', JSON.stringify(r.types));
+        await page.context().close();
+    }
+
+    // =================================================================
+    console.log('\n-- 5b. a pool of workers reads a 3.0 file as one worker does --');
+    {
+        const page = await freshPage();
+        const r = await page.evaluate(async () => {
+            const sio = await import('/lib/sleap-io/index.browser.js');
+            const { SioLazyLoader } = await import('/loading/sio-lazy-loader.js');
+            const h5wasmUrl = new URL('lib/h5wasm/h5wasm.iife.js', document.baseURI).href;
+            // Which worker each piece of a 3.0 column went to.
+            const orig = Worker.prototype.postMessage;
+            let wseq = 0, msgs = [];
+            Worker.prototype.postMessage = function (m, t) {
+                if (m && m.type === 'lucidReadGroupColumn') {
+                    if (!this.__wid) this.__wid = ++wseq;
+                    msgs.push({ w: this.__wid, path: m.payload.path });
+                }
+                return orig.call(this, m, t);
+            };
+            const storeDiffs = (a, b) => {
+                const diffs = [];
+                for (const t of ['framesData', 'instancesData', 'predPointsData', 'pointsData']) {
+                    for (const k of new Set([...Object.keys(a[t]), ...Object.keys(b[t])])) {
+                        const u = a[t][k], v = b[t][k];
+                        if (!u || !v || u.constructor !== v.constructor || u.length !== v.length) diffs.push(t + '.' + k + ' type ' + (u && u.constructor.name) + ' vs ' + (v && v.constructor.name));
+                        else for (let i = 0; i < u.length; i++) if (!(u[i] === v[i] || (Number.isNaN(u[i]) && Number.isNaN(v[i])))) { diffs.push(t + '.' + k + ' row ' + i); break; }
+                    }
+                }
+                return diffs;
+            };
+            // Every session's 3D groups: refs, metadata, score, 3D (no group ids: they change per load).
+            const sessions = (labels) => (labels.sessions || []).map((s) => {
+                const out = [];
+                for (const [fi, fg] of s.frameGroups) {
+                    let line = fi + '/' + fg.frameIdx + '/' + [...(fg._labeledFrameRefsByCamera || [])].map(([c, ref]) => c.name + '=' + ref).join(',');
+                    for (const ig of fg.instanceGroups) {
+                        const i3 = ig.instance3d;
+                        const pts = i3 && i3.points ? Array.from(i3.points.flat ? i3.points.flat(2) : i3.points).join(',') : '-';
+                        line += ` [${[...ig._instanceRefsByCamera].map(([c, ref]) => c.name + '=' + ref.join(':')).join(',')}|${JSON.stringify(ig.metadata)}|${ig.score}|${pts}]`;
+                    }
+                    out.push(line);
+                }
+                return out;
+            });
+            const out = {};
+            try {
+                for (const name of ['luc3d_project_30.slp', 'py010_30_twin_events.slp']) {
+                    const file = new File([await window.__fixture(name)], name);
+                    msgs = [];
+                    const one = await sio.readSlpStreaming(file, { lazy: true, openVideos: false, h5wasmUrl });
+                    const oneWorkers = new Set(msgs.map((m) => m.w)).size;
+                    // Small pieces and no size floor, so every table is spread over the pool.
+                    globalThis.__lucidReadSliceElems = 7;
+                    globalThis.__lucidPoolTableBytes = 1;
+                    msgs = [];
+                    const counts = [];
+                    let pool;
+                    try {
+                        pool = await sio.readSlpStreaming(file, { lazy: true, openVideos: false, h5wasmUrl, lucidReadWorkers: 4, onReadBytes: (d, t) => { counts.push([d, t]); } });
+                    } finally {
+                        globalThis.__lucidReadSliceElems = globalThis.__lucidPoolTableBytes = undefined;
+                    }
+                    const workersOn = (prefix) => new Set(msgs.filter((m) => m.path.startsWith(prefix)).map((m) => m.w)).size;
+                    const s1 = sessions(one), s2 = sessions(pool);
+                    out[name] = {
+                        oneWorkers,
+                        poseWorkers: workersOn('pred_points/'),
+                        sessionWorkers: workersOn('session_data/'),
+                        storeDiffs: storeDiffs(one._lazyDataStore, pool._lazyDataStore),
+                        groups: s1.reduce((a, s) => a + s.length, 0),
+                        sessionsSame: JSON.stringify(s1) === JSON.stringify(s2),
+                        last: counts[counts.length - 1],
+                        rising: counts.every((x, i) => !i || x[0] >= counts[i - 1][0]),
+                    };
+                }
+                // A project reopen asks for the pool: /session_data goes on it, whatever its size.
+                msgs = [];
+                const o = await new SioLazyLoader().openProjectSlp(new File([await window.__fixture('luc3d_project_30.slp')], 'mice.slp'));
+                out.reopen = { sessionWorkers: new Set(msgs.filter((m) => m.path.startsWith('session_data/')).map((m) => m.w)).size, groups: sessions(o.labels).reduce((a, s) => a + s.length, 0) };
+            } finally {
+                Worker.prototype.postMessage = orig;
+            }
+            return out;
+        });
+        const p = r['luc3d_project_30.slp'], py = r['py010_30_twin_events.slp'];
+        check(p.oneWorkers === 1 && p.poseWorkers > 1 && p.sessionWorkers > 1, 'a pool spreads a 3.0 file\'s columns over its workers (one worker without it)', JSON.stringify(p));
+        check(p.storeDiffs.length === 0 && py.storeDiffs.length === 0, 'and gives every pose column the same values and type', JSON.stringify([p.storeDiffs, py.storeDiffs]));
+        check(p.groups > 0 && p.sessionsSame && py.sessionsSame, 'and the same 3D groups, member for member', JSON.stringify([p.groups, p.sessionsSame, py.sessionsSame]));
+        check(p.last && p.last[0] === p.last[1] && p.rising, 'the Open card still counts up to the whole size', JSON.stringify([p.last, p.rising]));
+        check(r.reopen.sessionWorkers > 1 && r.reopen.groups === p.groups, 'a project reopen reads a 3.0 file\'s /session_data on the pool', JSON.stringify(r.reopen));
         await page.context().close();
     }
 

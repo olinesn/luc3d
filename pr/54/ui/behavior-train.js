@@ -23,20 +23,20 @@
 //             pose/behavior-predictions.js, import-export/behavior-model-io.js,
 //             loading/cold-read-guard.js, import-export/save-load.js
 
-import { state } from './app-state.js?v=8461348f627b';
-import { showLoading, showLoadingProgress, hideLoading, yieldToPaint } from './loading-overlay.js?v=8461348f627b';
-import { buildBehaviorContext, cachedBehaviorContext, detectionEnv, detectionFps } from './behavior-detect.js?v=8461348f627b';
-import { requestBehaviorRepaint, setReviewFocus, goToBehaviorFrame, BOUT_LEAD_IN_SECONDS, behaviorUi } from './behavior-coding.js?v=8461348f627b';
-import { behaviors, behaviorById, setBehaviorPost, exclusivePeers } from '../pose/behavior-ethogram.js?v=8461348f627b';
-import { labelBouts } from '../pose/behavior-labels.js?v=8461348f627b';
+import { state } from './app-state.js?v=b1a45c152b74';
+import { showLoading, showLoadingProgress, hideLoading, yieldToPaint } from './loading-overlay.js?v=b1a45c152b74';
+import { buildBehaviorContext, cachedBehaviorContext, detectionEnv, detectionFps } from './behavior-detect.js?v=b1a45c152b74';
+import { requestBehaviorRepaint, setReviewFocus, goToBehaviorFrame, BOUT_LEAD_IN_SECONDS, behaviorUi } from './behavior-coding.js?v=b1a45c152b74';
+import { behaviors, behaviorById, setBehaviorPost, exclusivePeers } from '../pose/behavior-ethogram.js?v=b1a45c152b74';
+import { labelBouts } from '../pose/behavior-labels.js?v=b1a45c152b74';
 import {
     trainBehaviorClassifiers, setBehaviorModel, behaviorModelOf, behaviorModels, labelCounts, gateProblems, labelledWithoutNot,
     uncertainSegments, disagreementSegments, deriveBouts, modelBoutSettings,
-} from '../pose/behavior-classifier.js?v=8461348f627b';
-import { behaviorRunOf, replaceRunBouts, runConfigPrint, runModelHash } from '../pose/behavior-predictions.js?v=8461348f627b';
-import { buildModelFile, parseModelFile, modelFileProblems, adoptModelFile, modelFileName, MODEL_FILE_SUFFIX } from '../import-export/behavior-model-io.js?v=8461348f627b';
-import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=8461348f627b';
-import { setStatus, markDirty } from '../import-export/save-load.js?v=8461348f627b';
+} from '../pose/behavior-classifier.js?v=b1a45c152b74';
+import { behaviorRunOf, replaceRunBouts, runConfigPrint, runModelHash } from '../pose/behavior-predictions.js?v=b1a45c152b74';
+import { buildModelFile, parseModelFile, modelFileProblems, adoptModelFile, modelFileName, MODEL_FILE_SUFFIX } from '../import-export/behavior-model-io.js?v=b1a45c152b74';
+import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=b1a45c152b74';
+import { setStatus, markDirty } from '../import-export/save-load.js?v=b1a45c152b74';
 
 function n(x) { return Number(x || 0).toLocaleString('en-US'); }
 

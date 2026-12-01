@@ -26,8 +26,8 @@
  * Depends on: pose/pose-data.js
  */
 
-import { someValidPoint3d } from './pose-data.js?v=8461348f627b';
-import { predictionsStand } from './behavior-predictions.js?v=8461348f627b';
+import { someValidPoint3d } from './pose-data.js?v=b1a45c152b74';
+import { predictionsStand } from './behavior-predictions.js?v=b1a45c152b74';
 
 /** Session -> {frame, group} witness, or null = find one. Absent = not run. */
 var _trackRuns = new WeakMap();
