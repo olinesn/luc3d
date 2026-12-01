@@ -15,17 +15,17 @@
  * Depends on: import-export/{visibility, frame-identity, plane, smoothing, behavior}-metadata.js,
  *   import-export/{slp-provenance, detection-labels, behavior-events}.js, pose/pose-data.js
  */
-import { someValidPoint3d } from '../pose/pose-data.js?v=8aeb034a127a';
-import { writeVisibilityMetadata } from './visibility-metadata.js?v=8aeb034a127a';
-import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=8aeb034a127a';
-import { writePlaneMetadata } from './plane-metadata.js?v=8aeb034a127a';
-import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=8aeb034a127a';
-import { buildSaveProvenance } from './slp-provenance.js?v=8aeb034a127a';
-import { identityCatalogFinder, writeFileLabels } from './detection-labels.js?v=8aeb034a127a';
-import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=8aeb034a127a';
-import { buildBehaviorEvents } from './behavior-events.js?v=8aeb034a127a';
-import { outsideFramesForSave } from './outside-frames.js?v=8aeb034a127a';
-import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=8aeb034a127a';
+import { someValidPoint3d } from '../pose/pose-data.js?v=795904a6e317';
+import { writeVisibilityMetadata } from './visibility-metadata.js?v=795904a6e317';
+import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=795904a6e317';
+import { writePlaneMetadata } from './plane-metadata.js?v=795904a6e317';
+import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=795904a6e317';
+import { buildSaveProvenance } from './slp-provenance.js?v=795904a6e317';
+import { identityCatalogFinder, writeFileLabels } from './detection-labels.js?v=795904a6e317';
+import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=795904a6e317';
+import { buildBehaviorEvents } from './behavior-events.js?v=795904a6e317';
+import { outsideFramesForSave } from './outside-frames.js?v=795904a6e317';
+import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=795904a6e317';
 
 /** Keypoints per pooled column chunk in `makePooledSioInstances`. */
 var SIO_POOL_CHUNK_POINTS = 65536;

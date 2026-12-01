@@ -30,8 +30,8 @@
 //
 // Depends on: pose/behavior-features.js, pose/behavior-postprocess.js
 
-import { resolveFeatureName, computeFeatureChunk, catalogFor, TARGET_PREFIX } from './behavior-features.js?v=8aeb034a127a';
-import { scoresToBouts, secondsToFrames } from './behavior-postprocess.js?v=8aeb034a127a';
+import { resolveFeatureName, computeFeatureChunk, catalogFor, TARGET_PREFIX } from './behavior-features.js?v=795904a6e317';
+import { scoresToBouts, secondsToFrames } from './behavior-postprocess.js?v=795904a6e317';
 
 /** The comparison operators: at least / at most the value. */
 export var RULE_OPS = ['>', '<'];

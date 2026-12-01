@@ -46,16 +46,16 @@ import {
     setTrackingThresholds,
     getSmoothingParamDefs,
     setSmoothingParams,
-} from './settings.js?v=8aeb034a127a';
-import { getActiveSession, state, timeline } from './app-state.js?v=8aeb034a127a';
-import { drawAllOverlays } from './rendering.js?v=8aeb034a127a';
-import { buildTriangulationMethodsFigure } from './triangulation-methods-figure.js?v=8aeb034a127a';
-import { buildSmoothingWindowsFigure } from './smoothing-windows-figure.js?v=8aeb034a127a';
-import { buildThresholdExamples } from './threshold-examples-panel.js?v=8aeb034a127a';
-import { installModalGeometry } from './modal-geometry.js?v=8aeb034a127a';
-import { refreshIdSwitchHighlight } from './id-switch-highlight.js?v=8aeb034a127a';
-import { buildDetectionFilterPreview } from './detection-filter-preview.js?v=8aeb034a127a';
-import { NODE_WEIGHT_TIP } from './track-setup-modal.js?v=8aeb034a127a';
+} from './settings.js?v=795904a6e317';
+import { getActiveSession, state, timeline } from './app-state.js?v=795904a6e317';
+import { drawAllOverlays } from './rendering.js?v=795904a6e317';
+import { buildTriangulationMethodsFigure } from './triangulation-methods-figure.js?v=795904a6e317';
+import { buildSmoothingWindowsFigure } from './smoothing-windows-figure.js?v=795904a6e317';
+import { buildThresholdExamples } from './threshold-examples-panel.js?v=795904a6e317';
+import { installModalGeometry } from './modal-geometry.js?v=795904a6e317';
+import { refreshIdSwitchHighlight } from './id-switch-highlight.js?v=795904a6e317';
+import { buildDetectionFilterPreview } from './detection-filter-preview.js?v=795904a6e317';
+import { NODE_WEIGHT_TIP } from './track-setup-modal.js?v=795904a6e317';
 
 // True when the running device is macOS/iOS, so the primary Ctrl-or-Cmd modifier
 // is recorded as the cross-platform `Mod` token (matching the catalog defaults).
