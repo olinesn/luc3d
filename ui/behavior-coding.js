@@ -46,12 +46,14 @@ export function behaviorUi() {
 // bouts strip each register one repainter; requests within a frame coalesce.
 // ----------------------------------------------------------------------------
 
-var _repainters = [];
+// No initializer: a repainter registered while this module is still being evaluated (an import
+// cycle through save-load.js) must not be reset when its body runs.
+var _repainters;
 var _pendingInfo = null;
 
 /** Register a repainter: `fn(info)` where info merges every request since the last paint. */
 export function registerBehaviorRepaint(fn) {
-    if (typeof fn === 'function') _repainters.push(fn);
+    if (typeof fn === 'function') (_repainters = _repainters || []).push(fn);
 }
 
 /**
@@ -64,8 +66,9 @@ export function requestBehaviorRepaint(info) {
     if (!first) return;
     var run = function () {
         var i = _pendingInfo; _pendingInfo = null;
-        for (var k = 0; k < _repainters.length; k++) {
-            try { _repainters[k](i || {}); } catch (e) { console.error('[behavior] repaint failed', e); }
+        var repainters = _repainters || [];
+        for (var k = 0; k < repainters.length; k++) {
+            try { repainters[k](i || {}); } catch (e) { console.error('[behavior] repaint failed', e); }
         }
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else run();
