@@ -156,7 +156,7 @@ try {
         await send('samestem', await save(framesOf(same, 2).filter(lf => lf.frameIdx < 60), same));
 
         // Videos named as campy-and-SLEAP names them, for the calibration case.
-        const longNames = ['Camera0_topB', 'Camera1_topC'].map(c => videoOf('/data/[20260713]-s#0066-' + c + '-05mice.mp4'));
+        const longNames = ['Camera0_topB', 'Camera1_topC'].map(c => videoOf('/data/[20250101]-s#0001-' + c + '-2mice.mp4'));
         await send('longnames', await save(framesOf(longNames, 2).filter(lf => lf.frameIdx < 60), longNames));
 
         // Two rows for one (video, frame): the second row's instance is at x = 900.
