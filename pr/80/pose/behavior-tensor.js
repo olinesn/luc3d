@@ -53,9 +53,9 @@
 //
 // Depends on: pose/pose-data.js, pose/plane-fit.js, pose/behavior-features.js
 
-import { POINT3D_STRIDE, points3dNodeCount } from './pose-data.js?v=1d1db902d2a6';
-import { jacobiEigen } from './plane-fit.js?v=1d1db902d2a6';
-import { halfFrames, SPEED_HALF_SECONDS } from './behavior-features.js?v=1d1db902d2a6';
+import { POINT3D_STRIDE, points3dNodeCount } from './pose-data.js?v=feb48d96b6cb';
+import { jacobiEigen } from './plane-fit.js?v=feb48d96b6cb';
+import { halfFrames, SPEED_HALF_SECONDS } from './behavior-features.js?v=feb48d96b6cb';
 
 // ----------------------------------------------------------------------------
 // Node roles

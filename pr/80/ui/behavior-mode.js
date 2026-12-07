@@ -29,18 +29,18 @@
 //             ui/plane-definition.js, pose/behavior-ethogram.js,
 //             pose/behavior-labels.js, import-export/save-load.js
 
-import { state } from './app-state.js?v=1d1db902d2a6';
+import { state } from './app-state.js?v=feb48d96b6cb';
 import {
     behaviorUi, codeBehavior, pickBehaviorTarget, cancelPendingTarget, setFocalAnimal, sessionAnimals, noteBehaviorMode,
     focalAnimal, setRangeIn, setRangeOut, clearArmedRange, armedRange, adjacentBout, goToBehaviorFrame,
     openBehaviorTab, requestBehaviorRepaint, registerBehaviorRepaint, pairGlyph,
-} from './behavior-coding.js?v=1d1db902d2a6';
-import { detectionFps } from './behavior-detect.js?v=1d1db902d2a6';
-import { shouldIgnoreShortcut } from './keyboard-target.js?v=1d1db902d2a6';
-import { isPlaneModeActive, exitPlaneMode } from './plane-definition.js?v=1d1db902d2a6';
-import { behaviorByKey, behaviorById, behaviors } from '../pose/behavior-ethogram.js?v=1d1db902d2a6';
-import { closeRunning, runningStates, undoBehaviorEdit, redoBehaviorEdit } from '../pose/behavior-labels.js?v=1d1db902d2a6';
-import { setStatus } from '../import-export/save-load.js?v=1d1db902d2a6';
+} from './behavior-coding.js?v=feb48d96b6cb';
+import { detectionFps } from './behavior-detect.js?v=feb48d96b6cb';
+import { shouldIgnoreShortcut } from './keyboard-target.js?v=feb48d96b6cb';
+import { isPlaneModeActive, exitPlaneMode } from './plane-definition.js?v=feb48d96b6cb';
+import { behaviorByKey, behaviorById, behaviors } from '../pose/behavior-ethogram.js?v=feb48d96b6cb';
+import { closeRunning, runningStates, undoBehaviorEdit, redoBehaviorEdit } from '../pose/behavior-labels.js?v=feb48d96b6cb';
+import { setStatus } from '../import-export/save-load.js?v=feb48d96b6cb';
 
 var _active = false;
 

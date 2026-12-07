@@ -25,21 +25,21 @@
 //             pose/behavior-tensor.js, pose/behavior-ethogram.js, import-export/kpms-io.js,
 //             import-export/save-load.js, loading/cold-read-guard.js
 
-import { state } from './app-state.js?v=1d1db902d2a6';
-import { sessionAnimals, armedRange, openBehaviorTab } from './behavior-coding.js?v=1d1db902d2a6';
-import { buildBehaviorContext, cachedBehaviorContext } from './behavior-detect.js?v=1d1db902d2a6';
-import { behaviorSessionInfo } from './behavior-io-modal.js?v=1d1db902d2a6';
-import { showLoading, showLoadingProgress, hideLoading, yieldToPaint, createProgressPacer } from './loading-overlay.js?v=1d1db902d2a6';
-import { setStateLayer, stateLayer, cleanLayerName, runsFromSequence } from '../pose/behavior-states.js?v=1d1db902d2a6';
-import { resolveBody, hasIdentified3d, pick2dCamera } from '../pose/behavior-tensor.js?v=1d1db902d2a6';
-import { featureSettings } from '../pose/behavior-ethogram.js?v=1d1db902d2a6';
+import { state } from './app-state.js?v=feb48d96b6cb';
+import { sessionAnimals, armedRange, openBehaviorTab } from './behavior-coding.js?v=feb48d96b6cb';
+import { buildBehaviorContext, cachedBehaviorContext } from './behavior-detect.js?v=feb48d96b6cb';
+import { behaviorSessionInfo } from './behavior-io-modal.js?v=feb48d96b6cb';
+import { showLoading, showLoadingProgress, hideLoading, yieldToPaint, createProgressPacer } from './loading-overlay.js?v=feb48d96b6cb';
+import { setStateLayer, stateLayer, cleanLayerName, runsFromSequence } from '../pose/behavior-states.js?v=feb48d96b6cb';
+import { resolveBody, hasIdentified3d, pick2dCamera } from '../pose/behavior-tensor.js?v=feb48d96b6cb';
+import { featureSettings } from '../pose/behavior-ethogram.js?v=feb48d96b6cb';
 import {
     KPMS_MANIFEST, kpmsBodypartNames, recordingNames, coordinateDecimals, poseCsvChunks, kpmsManifest,
     parseKpmsManifest, readResultsH5, parseResultsCsv, recordingOfCsv, parseSyllableNames, matchRecordings,
-} from '../import-export/kpms-io.js?v=1d1db902d2a6';
-import { setStatus } from '../import-export/save-load.js?v=1d1db902d2a6';
-import { initH5wasm } from '../import-export/file-io.js?v=1d1db902d2a6';
-import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=1d1db902d2a6';
+} from '../import-export/kpms-io.js?v=feb48d96b6cb';
+import { setStatus } from '../import-export/save-load.js?v=feb48d96b6cb';
+import { initH5wasm } from '../import-export/file-io.js?v=feb48d96b6cb';
+import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=feb48d96b6cb';
 
 var PREFS_KEY = 'lucid.kpmsExport';
 var ROWS_PER_CHUNK = 4096;
