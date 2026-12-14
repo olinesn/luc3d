@@ -174,7 +174,7 @@ export function suggestedFrameRows(session) {
  *   entry, the session's suggestions, for `suggestionsInFileOrder`
  */
 export function suggestionsForSave(session, listed) {
-    var SIO = window.SleapIO;
+    var SIO = globalThis.SleapIO;   // the page's window.SleapIO (no page: the CLI sets it)
     var rows = (session.lazyLoader ? lazySuggestionRows(session) : []).concat(session.keptSuggestions || []);
     var cameraNames = new Set(session.cameras.map(function (c) { return c.name; }));
     rows.forEach(function (row) {
@@ -185,7 +185,7 @@ export function suggestionsForSave(session, listed) {
         // Two embedded records can share one source video, and a closed session's
         // video can already be in the header.
         if (listed.videos.indexOf(video) < 0) listed.videos.push(video);
-        if (row.video.eventRecord) listed.listedVideos.set(row.video.eventRecord, video);
+        if (row.video.eventRecord && listed.listedVideos) listed.listedVideos.set(row.video.eventRecord, video);
     });
     return function (cameraVideos) {
         var videoOfCamera = new Map();
