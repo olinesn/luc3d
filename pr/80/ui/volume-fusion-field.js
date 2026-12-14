@@ -9,9 +9,9 @@
 //
 // Not in Defining Plane Mode's toolbar lock: it is a setting a run reads when it starts, not an action.
 
-import { state } from './app-state.js?v=fa6bb1df3137';
-import { getVolumeSettings, setVolumeSettings, sessionVolume } from '../pose/volume3d.js?v=fa6bb1df3137';
-import { setStatus } from '../import-export/save-load.js?v=fa6bb1df3137';
+import { state } from './app-state.js?v=49922e60fe0e';
+import { getVolumeSettings, setVolumeSettings, sessionVolume } from '../pose/volume3d.js?v=49922e60fe0e';
+import { setStatus } from '../import-export/save-load.js?v=49922e60fe0e';
 
 function refresh(input, label) {
     var v = sessionVolume(state.session);

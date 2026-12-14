@@ -46,8 +46,8 @@
 //
 // Depends on: pose/behavior-ethogram.js, pose/pose-data.js (the identity-swap hook)
 
-import { behaviorById, exclusivePeers } from './behavior-ethogram.js?v=fa6bb1df3137';
-import { onIdentitySwap } from './pose-data.js?v=fa6bb1df3137';
+import { behaviorById, exclusivePeers } from './behavior-ethogram.js?v=49922e60fe0e';
+import { onIdentitySwap } from './pose-data.js?v=49922e60fe0e';
 
 var SEP = '\u0001';
 var UNDO_CAP = 100;

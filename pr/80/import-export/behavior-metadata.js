@@ -62,13 +62,13 @@
 // Depends on: pose/behavior-ethogram.js, pose/behavior-labels.js, pose/behavior-predictions.js,
 //             pose/behavior-states.js, pose/behavior-classifier.js, import-export/behavior-events.js
 
-import { serializeEthogram, ingestEthogram, resetEthogram } from '../pose/behavior-ethogram.js?v=fa6bb1df3137';
-import { exportBoutRows, importBoutRows, behaviorFps, noteBehaviorFps } from '../pose/behavior-labels.js?v=fa6bb1df3137';
-import { exportPredictionRuns, exportPredictionHeaders, importPredictionRuns } from '../pose/behavior-predictions.js?v=fa6bb1df3137';
-import { resetBehaviorModels, noteLabelsChanged } from '../pose/behavior-classifier.js?v=fa6bb1df3137';
-import { exportStateLayers, importStateLayers, resetBehaviorStates } from '../pose/behavior-states.js?v=fa6bb1df3137';
-import { resetDiscoveryResults } from '../pose/behavior-discovery.js?v=fa6bb1df3137';
-import { eventsToBehaviorData, setKeptEventRows } from './behavior-events.js?v=fa6bb1df3137';
+import { serializeEthogram, ingestEthogram, resetEthogram } from '../pose/behavior-ethogram.js?v=49922e60fe0e';
+import { exportBoutRows, importBoutRows, behaviorFps, noteBehaviorFps } from '../pose/behavior-labels.js?v=49922e60fe0e';
+import { exportPredictionRuns, exportPredictionHeaders, importPredictionRuns } from '../pose/behavior-predictions.js?v=49922e60fe0e';
+import { resetBehaviorModels, noteLabelsChanged } from '../pose/behavior-classifier.js?v=49922e60fe0e';
+import { exportStateLayers, importStateLayers, resetBehaviorStates } from '../pose/behavior-states.js?v=49922e60fe0e';
+import { resetDiscoveryResults } from '../pose/behavior-discovery.js?v=49922e60fe0e';
+import { eventsToBehaviorData, setKeptEventRows } from './behavior-events.js?v=49922e60fe0e';
 
 /** Every `metadata.lucid` key this module may write. */
 export var BEHAVIOR_METADATA_KEYS = ['ethogram', 'behaviorLabels', 'behaviorPredictions', 'behaviorStates'];

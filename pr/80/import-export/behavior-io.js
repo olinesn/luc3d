@@ -28,8 +28,8 @@
 //
 // Depends on: pose/behavior-ethogram.js, pose/behavior-labels.js
 
-import { behaviors, behaviorById, behaviorByName } from '../pose/behavior-ethogram.js?v=fa6bb1df3137';
-import { exportBoutRows, timeBudget } from '../pose/behavior-labels.js?v=fa6bb1df3137';
+import { behaviors, behaviorById, behaviorByName } from '../pose/behavior-ethogram.js?v=49922e60fe0e';
+import { exportBoutRows, timeBudget } from '../pose/behavior-labels.js?v=49922e60fe0e';
 
 var SEP = '\u0001';
 var SOURCE_NAMES = { m: 'manual', a: 'accepted', i: 'imported' };

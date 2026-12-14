@@ -13,9 +13,9 @@
 //
 // Depends on: ui/app-state.js, pose/behavior-labels.js, pose/behavior-states.js
 
-import { state } from './app-state.js?v=fa6bb1df3137';
-import { hasBehaviorData, listBouts } from '../pose/behavior-labels.js?v=fa6bb1df3137';
-import { hasStates, stateLayers } from '../pose/behavior-states.js?v=fa6bb1df3137';
+import { state } from './app-state.js?v=49922e60fe0e';
+import { hasBehaviorData, listBouts } from '../pose/behavior-labels.js?v=49922e60fe0e';
+import { hasStates, stateLayers } from '../pose/behavior-states.js?v=49922e60fe0e';
 
 function n(x) { return Number(x || 0).toLocaleString('en-US'); }
 

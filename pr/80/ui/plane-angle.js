@@ -58,13 +58,13 @@
 import {
     planeModel, planeState, refreshPlanePanel, syncPlanes3D,
     showPlaneDialog, refreshTriangulationErrors,
-} from './plane-definition.js?v=fa6bb1df3137';
-import { writePoints3dForPlane, usablePlaneFit } from '../pose/plane-data.js?v=fa6bb1df3137';
-import { reprojectPointCamera } from '../pose/triangulation.js?v=fa6bb1df3137';
-import { planAngleEdit, planeAngleDeg } from '../pose/plane-angle.js?v=fa6bb1df3137';
-import { state, viewport3d } from './app-state.js?v=fa6bb1df3137';
-import { setStatus, markDirty } from '../import-export/save-load.js?v=fa6bb1df3137';
-import { drawAllOverlays } from './rendering.js?v=fa6bb1df3137';
+} from './plane-definition.js?v=49922e60fe0e';
+import { writePoints3dForPlane, usablePlaneFit } from '../pose/plane-data.js?v=49922e60fe0e';
+import { reprojectPointCamera } from '../pose/triangulation.js?v=49922e60fe0e';
+import { planAngleEdit, planeAngleDeg } from '../pose/plane-angle.js?v=49922e60fe0e';
+import { state, viewport3d } from './app-state.js?v=49922e60fe0e';
+import { setStatus, markDirty } from '../import-export/save-load.js?v=49922e60fe0e';
+import { drawAllOverlays } from './rendering.js?v=49922e60fe0e';
 
 /** The angle the dialog opens on. 90 is what "square this up" means. */
 const DEFAULT_TARGET_DEG = 90;

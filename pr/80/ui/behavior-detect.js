@@ -35,27 +35,27 @@
 //             ui/origin-definition.js, pose/behavior-*.js,
 //             import-export/save-load.js
 
-import { state } from './app-state.js?v=fa6bb1df3137';
-import { showLoading, showLoadingProgress, hideLoading, yieldToPaint } from './loading-overlay.js?v=fa6bb1df3137';
-import { planeModel, getPlanes } from './plane-definition.js?v=fa6bb1df3137';
-import { originState } from './origin-definition.js?v=fa6bb1df3137';
-import { behaviors, behaviorById, featureSettings } from '../pose/behavior-ethogram.js?v=fa6bb1df3137';
+import { state } from './app-state.js?v=49922e60fe0e';
+import { showLoading, showLoadingProgress, hideLoading, yieldToPaint } from './loading-overlay.js?v=49922e60fe0e';
+import { planeModel, getPlanes } from './plane-definition.js?v=49922e60fe0e';
+import { originState } from './origin-definition.js?v=49922e60fe0e';
+import { behaviors, behaviorById, featureSettings } from '../pose/behavior-ethogram.js?v=49922e60fe0e';
 import {
     collectBehaviorInput, resolveBody, fitFloor, floorFromPlane, floorFromOrigin, featureSpec, brokenPoseFrames,
-} from '../pose/behavior-tensor.js?v=fa6bb1df3137';
-import { featurePadFrames, planChunks, sliceChunkData, catalogFor, TARGET_PREFIX } from '../pose/behavior-features.js?v=fa6bb1df3137';
-import { planDetectors, detectorBouts, orderedPairs, combineMutual } from '../pose/behavior-rules.js?v=fa6bb1df3137';
-import { runBehaviorChunks, runJob } from '../pose/behavior-pool.js?v=fa6bb1df3137';
+} from '../pose/behavior-tensor.js?v=49922e60fe0e';
+import { featurePadFrames, planChunks, sliceChunkData, catalogFor, TARGET_PREFIX } from '../pose/behavior-features.js?v=49922e60fe0e';
+import { planDetectors, detectorBouts, orderedPairs, combineMutual } from '../pose/behavior-rules.js?v=49922e60fe0e';
+import { runBehaviorChunks, runJob } from '../pose/behavior-pool.js?v=49922e60fe0e';
 import {
     setBehaviorRun, noteDetectionPass, runConfigPrint, predictionInputPrintAsync, notePossibleInputChange,
     predictionCheckPending, checkPredictionInputAsync, recordedFps,
-} from '../pose/behavior-predictions.js?v=fa6bb1df3137';
+} from '../pose/behavior-predictions.js?v=49922e60fe0e';
 import {
     behaviorModelOf, modelHashOf, labelPrintOf, modelProblems, predictModels, predictModelsAtFrame, deriveBouts,
     modelBoutSettings,
-} from '../pose/behavior-classifier.js?v=fa6bb1df3137';
-import { behaviorPost } from '../pose/behavior-ethogram.js?v=fa6bb1df3137';
-import { setStatus, markDirty, onMarkDirty } from '../import-export/save-load.js?v=fa6bb1df3137';
+} from '../pose/behavior-classifier.js?v=49922e60fe0e';
+import { behaviorPost } from '../pose/behavior-ethogram.js?v=49922e60fe0e';
+import { setStatus, markDirty, onMarkDirty } from '../import-export/save-load.js?v=49922e60fe0e';
 
 /** Frames per chunk of a run (each padded by the longest window). */
 var CHUNK_FRAMES = 8192;
