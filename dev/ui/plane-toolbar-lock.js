@@ -16,7 +16,7 @@
 // because the binding is read INSIDE the function body, never at module top
 // level, where a circular import is still `undefined`.
 
-import { planeState } from './plane-definition.js?v=b3d3d6714de1';
+import { planeState } from './plane-definition.js?v=c5acedac8567';
 
 /**
  * The toolbar buttons Defining Plane Mode blocks.
@@ -65,6 +65,11 @@ const PLANE_LOCKED_TOOLBAR_IDS = [
  * Nothing opens those four by keyboard, because their buttons are disabled, so
  * what is in them is mouse-only in the mode (Label Behaviors mode keeps its
  * shortcut). That is on purpose: planes are placed by dragging, only runs read those
+ * settings, and the mode blocks runs. Making the menus Tab stops works, but takes
+ * Sessions to the User checkbox from 1 press to 13.
+ *
+ * Nothing opens those three by keyboard, because their buttons are disabled, so
+ * what is in them is mouse-only in the mode. That is on purpose: planes are placed by dragging, only runs read those
  * settings, and the mode blocks runs. Making the menus Tab stops works, but takes
  * Sessions to the User checkbox from 1 press to 13.
  *

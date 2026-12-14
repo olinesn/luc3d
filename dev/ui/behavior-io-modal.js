@@ -17,17 +17,17 @@
 //             pose/behavior-labels.js, import-export/behavior-io.js,
 //             import-export/save-load.js, loading/cold-read-guard.js
 
-import { state } from './app-state.js?v=b3d3d6714de1';
-import { sessionAnimals, focalAnimal, requestBehaviorRepaint } from './behavior-coding.js?v=b3d3d6714de1';
-import { sessionFps } from './behavior-detect.js?v=b3d3d6714de1';
-import { behaviors, behaviorByName, ingestEthogram } from '../pose/behavior-ethogram.js?v=b3d3d6714de1';
-import { labelBouts, hasBehaviorData, noteBehaviorFps } from '../pose/behavior-labels.js?v=b3d3d6714de1';
+import { state } from './app-state.js?v=c5acedac8567';
+import { sessionAnimals, focalAnimal, requestBehaviorRepaint } from './behavior-coding.js?v=c5acedac8567';
+import { sessionFps } from './behavior-detect.js?v=c5acedac8567';
+import { behaviors, behaviorByName, ingestEthogram } from '../pose/behavior-ethogram.js?v=c5acedac8567';
+import { labelBouts, hasBehaviorData, noteBehaviorFps } from '../pose/behavior-labels.js?v=c5acedac8567';
 import {
     toDelimited, boutsTable, perFrameTables, timeBudgetTable, borisAggregatedTable, borisTabularTable,
     parseBehaviorFile, ethogramPayload, defaultObservation, defaultSubjectMap, newBehaviorsFor, planBehaviorImport,
-} from '../import-export/behavior-io.js?v=b3d3d6714de1';
-import { markDirty, setStatus } from '../import-export/save-load.js?v=b3d3d6714de1';
-import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=b3d3d6714de1';
+} from '../import-export/behavior-io.js?v=c5acedac8567';
+import { markDirty, setStatus } from '../import-export/save-load.js?v=c5acedac8567';
+import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=c5acedac8567';
 
 var PREFS_KEY = 'lucid.behaviorExport';
 

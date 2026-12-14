@@ -35,7 +35,7 @@
     // Resolve against the test page (tests/test-runner.html) so this stays
     // correct on localhost AND the GitHub Pages sub-path preview — see the
     // identical constant in test-slp-streaming-write.js.
-    const h5wasmUrl = new URL('../lib/h5wasm/h5wasm.iife.js?v=b3d3d6714de1', document.baseURI).href;
+    const h5wasmUrl = new URL('../lib/h5wasm/h5wasm.iife.js?v=c5acedac8567', document.baseURI).href;
 
     const CAMS = ['Camera_A', 'Camera_B'];
     // Camera provenance is detectable from x alone: A's x-coords sit near 100,
@@ -156,7 +156,7 @@
 
     /**
      * `openProjectSlp` resolves its internal h5wasm worker script as
-     * `new URL('lib/h5wasm/h5wasm.iife.js?v=b3d3d6714de1', document.baseURI)` — correct on the
+     * `new URL('lib/h5wasm/h5wasm.iife.js?v=c5acedac8567', document.baseURI)` — correct on the
      * app page, but the test page lives under /tests/, so that resolves to the
      * nonexistent /tests/lib/... . Temporarily shadow window.SleapIO with a
      * pass-through whose readSlpStreaming forces the correct h5wasmUrl; the
@@ -200,7 +200,7 @@
     }
 
     async function reconstructLazy(session, opened, loader) {
-        const slpImport = await import('../import-export/slp-import.js?v=b3d3d6714de1');
+        const slpImport = await import('../import-export/slp-import.js?v=c5acedac8567');
         assertTrue(typeof slpImport.reconstructInstanceGroupsFromSessionLazy === 'function',
             'reconstructInstanceGroupsFromSessionLazy not exported from slp-import.js');
         // Signature: (session, typedSession, loader, nodeNames, opts).
@@ -250,17 +250,17 @@
         it('a file with no recording session: nothing restored, the usual result', async function () {
             const session = buildLucidSession(null);
             const res = await reconstructLazy(session, { typedSession: null }, null);
-            // handleLoadProjectSlpLazy reads movedGroups on this route too.
+            // An empty movedGroups, so a caller reading it never meets undefined.
             assertDeepEqual(res, { restoredGroups: 0, restoredWith3d: 0, movedGroups: [] },
-                'the same result shape as a file with a session');
+                'nothing restored, and no groups moved');
             assertEqual(session.instanceGroups.size, 0, 'nothing grouped');
         });
 
         it('lightweight reconstruct + on-scrub hydration', async function () {
             const S = window.SleapIO;
             assertTrue(!!window.Session && !!window.Camera && !!window.Skeleton, 'pose-data not bridged');
-            const tri = await import('../pose/triangulation.js?v=b3d3d6714de1');
-            const appState = await import('../ui/app-state.js?v=b3d3d6714de1');
+            const tri = await import('../pose/triangulation.js?v=c5acedac8567');
+            const appState = await import('../ui/app-state.js?v=c5acedac8567');
             const state = appState.state;
 
             const bytes = await buildProjectFixtureBytes(S);
@@ -335,7 +335,7 @@
 
         it('re-save appends the shared store once + video fallback', async function () {
             const S = window.SleapIO;
-            const { buildSessionSlpBytesStreaming } = await import('../import-export/slp-streaming-write.js?v=b3d3d6714de1');
+            const { buildSessionSlpBytesStreaming } = await import('../import-export/slp-streaming-write.js?v=c5acedac8567');
 
             const bytes = await buildProjectFixtureBytes(S);
             const { loader, opened } = await openProjectFixture(bytes, 'lazy-reopen-a3.slp');
@@ -375,7 +375,7 @@
 
         it('re-save remaps permuted native video ids', async function () {
             const S = window.SleapIO;
-            const { buildSessionSlpBytesStreaming } = await import('../import-export/slp-streaming-write.js?v=b3d3d6714de1');
+            const { buildSessionSlpBytesStreaming } = await import('../import-export/slp-streaming-write.js?v=c5acedac8567');
 
             // Fixture B: labels.videos = [videoB, videoA] — Camera_A's frames
             // reference NATIVE store video id 1, Camera_B's id 0.
@@ -433,7 +433,7 @@
             // ("<d" = h5wasm float64) at all three writer sites; this guards it
             // across re-vendors for the eager AND streaming writers.
             const S = window.SleapIO;
-            const { buildSessionSlpBytesStreaming } = await import('../import-export/slp-streaming-write.js?v=b3d3d6714de1');
+            const { buildSessionSlpBytesStreaming } = await import('../import-export/slp-streaming-write.js?v=c5acedac8567');
 
             const eagerBytes = await buildProjectFixtureBytes(S); // saveSlpToBytes output
             const { loader, opened } = await openProjectFixture(eagerBytes, 'lazy-reopen-dtype.slp');
@@ -469,7 +469,7 @@
             // (SioLazyLoader.remapTracksFromIdentity) carries the whole
             // project, independent of what's been visited/scrubbed.
             const S = window.SleapIO;
-            const { buildSessionSlpBytesStreaming } = await import('../import-export/slp-streaming-write.js?v=b3d3d6714de1');
+            const { buildSessionSlpBytesStreaming } = await import('../import-export/slp-streaming-write.js?v=c5acedac8567');
 
             const bytes = await buildProjectFixtureBytes(S);
             const { loader, opened } = await openProjectFixture(bytes, 'lazy-reopen-propagate.slp');
@@ -705,8 +705,8 @@
                 // reporter is looking at the beginning of the video, which is
                 // precisely the part that IS resident. On-scrub hydration reads
                 // `state.session` (pose/triangulation.js), so wire it.
-                const tri = await import('../pose/triangulation.js?v=b3d3d6714de1');
-                const { state } = await import('../ui/app-state.js?v=b3d3d6714de1');
+                const tri = await import('../pose/triangulation.js?v=c5acedac8567');
+                const { state } = await import('../ui/app-state.js?v=c5acedac8567');
                 const prevSession = state.session;
                 try {
                     state.session = session;

@@ -24,15 +24,15 @@
 //             pose/behavior-labels.js, import-export/save-load.js,
 //             ui/id-switch-highlight.js (the node mask boxes share)
 
-import { state } from './app-state.js?v=b3d3d6714de1';
-import { behaviorById } from '../pose/behavior-ethogram.js?v=b3d3d6714de1';
+import { state } from './app-state.js?v=c5acedac8567';
+import { behaviorById } from '../pose/behavior-ethogram.js?v=c5acedac8567';
 import {
     labelRange, clearRange, toggleState, noteBehaviorFps, listBouts, activeAt, hasBehaviorData, runningStates,
-} from '../pose/behavior-labels.js?v=b3d3d6714de1';
-import { setStatus } from '../import-export/save-load.js?v=b3d3d6714de1';
-import { sessionFps } from './behavior-detect.js?v=b3d3d6714de1';
-import { idSwitchBoxNodeMask } from './id-switch-highlight.js?v=b3d3d6714de1';
-import { showPanelTab } from './panel-rail.js?v=b3d3d6714de1';
+} from '../pose/behavior-labels.js?v=c5acedac8567';
+import { setStatus } from '../import-export/save-load.js?v=c5acedac8567';
+import { sessionFps } from './behavior-detect.js?v=c5acedac8567';
+import { idSwitchBoxNodeMask } from './id-switch-highlight.js?v=c5acedac8567';
+import { showPanelTab } from './panel-rail.js?v=c5acedac8567';
 
 var ui = { focal: null, selected: null, rangeIn: null, rangeOut: null, pending: null, mode: false, review: null };
 
@@ -46,12 +46,14 @@ export function behaviorUi() {
 // bouts strip each register one repainter; requests within a frame coalesce.
 // ----------------------------------------------------------------------------
 
-var _repainters = [];
+// No initializer: a repainter registered while this module is still being evaluated (an import
+// cycle through save-load.js) must not be reset when its body runs.
+var _repainters;
 var _pendingInfo = null;
 
 /** Register a repainter: `fn(info)` where info merges every request since the last paint. */
 export function registerBehaviorRepaint(fn) {
-    if (typeof fn === 'function') _repainters.push(fn);
+    if (typeof fn === 'function') (_repainters = _repainters || []).push(fn);
 }
 
 /**
@@ -64,8 +66,9 @@ export function requestBehaviorRepaint(info) {
     if (!first) return;
     var run = function () {
         var i = _pendingInfo; _pendingInfo = null;
-        for (var k = 0; k < _repainters.length; k++) {
-            try { _repainters[k](i || {}); } catch (e) { console.error('[behavior] repaint failed', e); }
+        var repainters = _repainters || [];
+        for (var k = 0; k < repainters.length; k++) {
+            try { repainters[k](i || {}); } catch (e) { console.error('[behavior] repaint failed', e); }
         }
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else run();

@@ -17,17 +17,17 @@
 //             import-export/behavior-io.js, import-export/save-load.js,
 //             loading/cold-read-guard.js
 
-import { state } from './app-state.js?v=b3d3d6714de1';
-import { sessionAnimals, armedRange, requestBehaviorRepaint } from './behavior-coding.js?v=b3d3d6714de1';
-import { confirmRemoveBehavior, confirmMakeMutual } from './behavior-confirm.js?v=b3d3d6714de1';
+import { state } from './app-state.js?v=c5acedac8567';
+import { sessionAnimals, armedRange, requestBehaviorRepaint } from './behavior-coding.js?v=c5acedac8567';
+import { confirmRemoveBehavior, confirmMakeMutual } from './behavior-confirm.js?v=c5acedac8567';
 import {
     behaviors, addBehavior, updateBehavior, removeBehavior, moveBehavior, serializeEthogram, ingestEthogram,
     behaviorById, behaviorByName, BEHAVIOR_KINDS,
-} from '../pose/behavior-ethogram.js?v=b3d3d6714de1';
-import { countBehaviorBouts, deleteBehaviorBouts, markReviewed, rekeyBehavior, bothWayPairs } from '../pose/behavior-labels.js?v=b3d3d6714de1';
-import { parseBehaviorFile, ethogramPayload } from '../import-export/behavior-io.js?v=b3d3d6714de1';
-import { markDirty, setStatus } from '../import-export/save-load.js?v=b3d3d6714de1';
-import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=b3d3d6714de1';
+} from '../pose/behavior-ethogram.js?v=c5acedac8567';
+import { countBehaviorBouts, deleteBehaviorBouts, markReviewed, rekeyBehavior, bothWayPairs } from '../pose/behavior-labels.js?v=c5acedac8567';
+import { parseBehaviorFile, ethogramPayload } from '../import-export/behavior-io.js?v=c5acedac8567';
+import { markDirty, setStatus } from '../import-export/save-load.js?v=c5acedac8567';
+import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=c5acedac8567';
 
 function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
