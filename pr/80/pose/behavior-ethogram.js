@@ -42,7 +42,7 @@
 //
 // Depends on: pose/behavior-rules.js (`normalizeDetector`)
 
-import { normalizeDetector } from './behavior-rules.js?v=feb48d96b6cb';
+import { normalizeDetector } from './behavior-rules.js?v=fa6bb1df3137';
 
 /** The behavior kinds. */
 export var BEHAVIOR_KINDS = ['state', 'point'];

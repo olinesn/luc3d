@@ -20,17 +20,17 @@
 //             pose/behavior-ethogram.js, pose/behavior-labels.js,
 //             ui/behavior-states.js, pose/behavior-predictions.js, import-export/save-load.js
 
-import { state, timeline } from './app-state.js?v=feb48d96b6cb';
+import { state, timeline } from './app-state.js?v=fa6bb1df3137';
 import {
     sessionAnimals, focalAnimal, selectedBehaviorId, codeBehavior, armRange, clearBehaviorRange,
     registerBehaviorRepaint, animalColor,
-} from './behavior-coding.js?v=feb48d96b6cb';
-import { detectionEnv, detectionFps } from './behavior-detect.js?v=feb48d96b6cb';
-import { stateTimelineRows } from './behavior-states.js?v=feb48d96b6cb';
-import { behaviors, behaviorById } from '../pose/behavior-ethogram.js?v=feb48d96b6cb';
-import { listBouts, runningStates, hasBehaviorData, orphanedAnimals } from '../pose/behavior-labels.js?v=feb48d96b6cb';
-import { predictedBouts, predictionStaleness } from '../pose/behavior-predictions.js?v=feb48d96b6cb';
-import { setStatus } from '../import-export/save-load.js?v=feb48d96b6cb';
+} from './behavior-coding.js?v=fa6bb1df3137';
+import { detectionEnv, detectionFps } from './behavior-detect.js?v=fa6bb1df3137';
+import { stateTimelineRows } from './behavior-states.js?v=fa6bb1df3137';
+import { behaviors, behaviorById } from '../pose/behavior-ethogram.js?v=fa6bb1df3137';
+import { listBouts, runningStates, hasBehaviorData, orphanedAnimals } from '../pose/behavior-labels.js?v=fa6bb1df3137';
+import { predictedBouts, predictionStaleness } from '../pose/behavior-predictions.js?v=fa6bb1df3137';
+import { setStatus } from '../import-export/save-load.js?v=fa6bb1df3137';
 
 /** Color of explicit "not this behavior" labels. */
 export var ABSENT_COLOR = '#9aa0a6';

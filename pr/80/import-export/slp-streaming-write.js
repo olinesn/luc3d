@@ -60,19 +60,19 @@
  * them (`SioLazyLoader.posesNotShownAt`), each on its own skeleton.
  */
 
-import { _buildSioPoints } from './file-io.js?v=feb48d96b6cb';
-import { points3dNodeCount } from '../pose/pose-data.js?v=feb48d96b6cb';
-import { headerVideoForOutsideFrames } from './outside-frames.js?v=feb48d96b6cb';
-import { identityEntriesOfOpenSession, unopenedSessionsForSave, unopenedVideoIds } from './unopened-sessions.js?v=feb48d96b6cb';
-import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=feb48d96b6cb';
-import { writeVisibilityMetadata } from './visibility-metadata.js?v=feb48d96b6cb';
-import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js?v=feb48d96b6cb';
-import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=feb48d96b6cb';
-import { identityCatalogFinder, storeRowLabels, writeFileLabels } from './detection-labels.js?v=feb48d96b6cb';
-import { writePlaneMetadata } from './plane-metadata.js?v=feb48d96b6cb';
-import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=feb48d96b6cb';
-import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=feb48d96b6cb';
-import { buildBehaviorEvents, keptVideoRecords } from './behavior-events.js?v=feb48d96b6cb';
+import { _buildSioPoints } from './file-io.js?v=fa6bb1df3137';
+import { points3dNodeCount } from '../pose/pose-data.js?v=fa6bb1df3137';
+import { headerVideoForOutsideFrames } from './outside-frames.js?v=fa6bb1df3137';
+import { identityEntriesOfOpenSession, unopenedSessionsForSave, unopenedVideoIds } from './unopened-sessions.js?v=fa6bb1df3137';
+import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=fa6bb1df3137';
+import { writeVisibilityMetadata } from './visibility-metadata.js?v=fa6bb1df3137';
+import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js?v=fa6bb1df3137';
+import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=fa6bb1df3137';
+import { identityCatalogFinder, storeRowLabels, writeFileLabels } from './detection-labels.js?v=fa6bb1df3137';
+import { writePlaneMetadata } from './plane-metadata.js?v=fa6bb1df3137';
+import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=fa6bb1df3137';
+import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=fa6bb1df3137';
+import { buildBehaviorEvents, keptVideoRecords } from './behavior-events.js?v=fa6bb1df3137';
 
 function numAt(arr, i, dflt) {
     if (!arr || i < 0 || i >= arr.length) return dflt === undefined ? 0 : dflt;

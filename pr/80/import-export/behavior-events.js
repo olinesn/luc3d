@@ -57,10 +57,10 @@
 // Depends on: pose/behavior-ethogram.js, pose/behavior-labels.js, pose/behavior-predictions.js,
 // pose/placeholder-cameras.js
 
-import { behaviors, behaviorById, normalizeBehaviorKey } from '../pose/behavior-ethogram.js?v=feb48d96b6cb';
-import { exportBoutRows } from '../pose/behavior-labels.js?v=feb48d96b6cb';
-import { exportPredictionEvents } from '../pose/behavior-predictions.js?v=feb48d96b6cb';
-import { hasRealCalibration } from '../pose/placeholder-cameras.js?v=feb48d96b6cb';
+import { behaviors, behaviorById, normalizeBehaviorKey } from '../pose/behavior-ethogram.js?v=fa6bb1df3137';
+import { exportBoutRows } from '../pose/behavior-labels.js?v=fa6bb1df3137';
+import { exportPredictionEvents } from '../pose/behavior-predictions.js?v=fa6bb1df3137';
+import { hasRealCalibration } from '../pose/placeholder-cameras.js?v=fa6bb1df3137';
 
 /** Sources of a labelled bout, as saved. */
 var SOURCE_NAMES = { m: 'manual', a: 'accepted_prediction', i: 'imported' };

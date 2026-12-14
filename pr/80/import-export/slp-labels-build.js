@@ -16,19 +16,19 @@
  *   import-export/{slp-provenance, detection-labels, outside-frames, kept-suggestions, unopened-sessions}.js,
  *   pose/pose-data.js
  */
-import { someValidPoint3d } from '../pose/pose-data.js?v=feb48d96b6cb';
-import { writeVisibilityMetadata } from './visibility-metadata.js?v=feb48d96b6cb';
-import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=feb48d96b6cb';
-import { writePlaneMetadata } from './plane-metadata.js?v=feb48d96b6cb';
-import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=feb48d96b6cb';
-import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=feb48d96b6cb';
-import { buildBehaviorEvents } from './behavior-events.js?v=feb48d96b6cb';
-import { buildSaveProvenance } from './slp-provenance.js?v=feb48d96b6cb';
-import { identityCatalogFinder, writeFileLabels } from './detection-labels.js?v=feb48d96b6cb';
-import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js?v=feb48d96b6cb';
-import { outsideFramesForSave, unopenedSessionsForEagerSave } from './outside-frames.js?v=feb48d96b6cb';
-import { instancePlacesForSave, withUnopenedSessions } from './unopened-sessions.js?v=feb48d96b6cb';
-import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=feb48d96b6cb';
+import { someValidPoint3d } from '../pose/pose-data.js?v=fa6bb1df3137';
+import { writeVisibilityMetadata } from './visibility-metadata.js?v=fa6bb1df3137';
+import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=fa6bb1df3137';
+import { writePlaneMetadata } from './plane-metadata.js?v=fa6bb1df3137';
+import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=fa6bb1df3137';
+import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=fa6bb1df3137';
+import { buildBehaviorEvents } from './behavior-events.js?v=fa6bb1df3137';
+import { buildSaveProvenance } from './slp-provenance.js?v=fa6bb1df3137';
+import { identityCatalogFinder, writeFileLabels } from './detection-labels.js?v=fa6bb1df3137';
+import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js?v=fa6bb1df3137';
+import { outsideFramesForSave, unopenedSessionsForEagerSave } from './outside-frames.js?v=fa6bb1df3137';
+import { instancePlacesForSave, withUnopenedSessions } from './unopened-sessions.js?v=fa6bb1df3137';
+import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=fa6bb1df3137';
 
 /** Keypoints per pooled column chunk in `makePooledSioInstances`. */
 var SIO_POOL_CHUNK_POINTS = 65536;

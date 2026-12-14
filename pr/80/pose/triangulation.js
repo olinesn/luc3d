@@ -11,32 +11,32 @@ import {
     mat3x3Multiply, Camera, FrameGroup, Instance, UnlinkedInstance, InstanceGroup,
     makePoints3d, points3dNodeCount, hasPoint3d, getPoint3d, readPoint3d, setPoint3d,
     clearPoint3d, someValidPoint3d, countPoints3d,
-} from './pose-data.js?v=feb48d96b6cb';
+} from './pose-data.js?v=fa6bb1df3137';
 // The Jacobi eigensolver and the least-squares plane fit live in
 // `pose/plane-fit.js`, so `pose/plane-data.js` can reach the fit without
 // importing this module — and the whole UI with it. `fitPlaneToPoints3d` is
 // re-exported unchanged, because every existing caller and test reads it here.
-import { jacobiEigen, fitPlaneToPoints3d } from './plane-fit.js?v=feb48d96b6cb';
+import { jacobiEigen, fitPlaneToPoints3d } from './plane-fit.js?v=fa6bb1df3137';
 export { fitPlaneToPoints3d };
-import { state, timeline, viewport3d, interactionManager } from '../ui/app-state.js?v=feb48d96b6cb';
+import { state, timeline, viewport3d, interactionManager } from '../ui/app-state.js?v=fa6bb1df3137';
 // Pass 3i-2: triangulation orchestration moved out of app.js
-import { setReprojErrorVisible, showReprojectionsOnly, REPROJ_ONLY_NOTE, drawAllOverlays } from '../ui/rendering.js?v=feb48d96b6cb';
-import { updateTriangulationBadge } from '../ui/info-panel.js?v=feb48d96b6cb';
-import { getDefaultTriangulationMethod } from '../ui/settings.js?v=feb48d96b6cb';
-import { markDirty, setStatus, showLoading, hideLoading } from '../import-export/save-load.js?v=feb48d96b6cb';
-import { showLoadingProgress, createProgressPacer, yieldToPaint, setLoadingCpu } from '../ui/loading-overlay.js?v=feb48d96b6cb';
-import { createGroupSolver } from './triangulation-pool.js?v=feb48d96b6cb';
-import { volumeForFrame, volumeChains, sessionVolume } from './volume3d.js?v=feb48d96b6cb';
-import { unionTrackNames, remapTrackIdx, isIdentityRemap } from '../loading/track-union.js?v=feb48d96b6cb';
-import { cameraSkeletonFit, chooseFolderSkeleton } from '../loading/folder-skeleton.js?v=feb48d96b6cb';
+import { setReprojErrorVisible, showReprojectionsOnly, REPROJ_ONLY_NOTE, drawAllOverlays } from '../ui/rendering.js?v=fa6bb1df3137';
+import { updateTriangulationBadge } from '../ui/info-panel.js?v=fa6bb1df3137';
+import { getDefaultTriangulationMethod } from '../ui/settings.js?v=fa6bb1df3137';
+import { markDirty, setStatus, showLoading, hideLoading } from '../import-export/save-load.js?v=fa6bb1df3137';
+import { showLoadingProgress, createProgressPacer, yieldToPaint, setLoadingCpu } from '../ui/loading-overlay.js?v=fa6bb1df3137';
+import { createGroupSolver } from './triangulation-pool.js?v=fa6bb1df3137';
+import { volumeForFrame, volumeChains, sessionVolume } from './volume3d.js?v=fa6bb1df3137';
+import { unionTrackNames, remapTrackIdx, isIdentityRemap } from '../loading/track-union.js?v=fa6bb1df3137';
+import { cameraSkeletonFit, chooseFolderSkeleton } from '../loading/folder-skeleton.js?v=fa6bb1df3137';
 import { evictLazyFrameGroups, holdLazyResidency, releaseLazyResidency, releaseFrameMembers2d,
-         dropDerivedReprojections, lazyRowInstance, LAZY_RESIDENT_CAP, LAZY_KEEP_BEHIND } from './lazy-residency.js?v=feb48d96b6cb';
+         dropDerivedReprojections, lazyRowInstance, adoptMemberRow, LAZY_RESIDENT_CAP, LAZY_KEEP_BEHIND } from './lazy-residency.js?v=fa6bb1df3137';
 // Pass 3i-3: update3DViewport moved to pose/initialization.js.
-import { update3DViewport } from './initialization.js?v=feb48d96b6cb';
-import { noteTriangulateRun, noteTriangulateRunMarked, markTriangulatedGroups, carryTriangulateMark } from './run-state.js?v=feb48d96b6cb';
+import { update3DViewport } from './initialization.js?v=fa6bb1df3137';
+import { noteTriangulateRun, noteTriangulateRunMarked, markTriangulatedGroups, carryTriangulateMark } from './run-state.js?v=fa6bb1df3137';
 import { skeletonCheckForRun, invalidateSkeletonCheck, groupNeedsSkeletonCheck, getSkeletonCheckSettings }
-    from './skeleton-check-run.js?v=feb48d96b6cb';
-import { chainBadness } from './skeleton-check.js?v=feb48d96b6cb';
+    from './skeleton-check-run.js?v=fa6bb1df3137';
+import { chainBadness } from './skeleton-check.js?v=fa6bb1df3137';
 // The pure math (DLT, refinement, reprojection, triangulateAndReproject) lives
 // in ./triangulation-core.js so a worker can load it; re-exported below so every
 // existing import of these names from this module keeps working.
@@ -55,7 +55,7 @@ import {
     hungarianAlgorithm, cameraCenter, backProjectToRay, backProjectToRays,
     pointToRayDistance, pointsToRayDistances,
     computeFundamentalMatrix, epipolarError, epipolarErrorMatrix,
-} from './triangulation-core.js?v=feb48d96b6cb';
+} from './triangulation-core.js?v=fa6bb1df3137';
 export {
     triangulatePointDLT, triangulatePoints, clearPointsBehindEveryView, BA_ROBUST_SCALE_PX,
     triangulatePointBA, triangulatePointsBA,
@@ -76,7 +76,7 @@ import {
     triangulateGroupStep as _triangulateGroupStep, prepareGroupStep as _prepareGroupStep,
     applyGroupStep as _applyGroupStep, framesToTriangulate, dropGroupsDerivedReprojections,
     triangulateFramesEager, findEquivalentPriorGroup, adoptPrior3d, sweepResidentFrames,
-} from './triangulate-all-core.js?v=feb48d96b6cb';
+} from './triangulate-all-core.js?v=fa6bb1df3137';
 export { triangulationSettingsKey, ensureGroupsFromIdentities, findEquivalentPriorGroup, adoptPrior3d };
 
 /**
@@ -1384,12 +1384,18 @@ export class LazyFrameLoader {
                         var cb3 = self._pending.get(msg.requestId);
                         if (cb3) { self._pending.delete(msg.requestId); cb3.reject(new Error(msg.message)); return; }
                     }
+                    // A camera that failed to open is never registered, so
+                    // nothing else would ever end its worker (#415).
+                    if (self.workers.get(cameraName) !== worker) { try { worker.terminate(); } catch (e) { /* gone */ } }
                     reject(new Error(msg.message));
                 } else if (msg.type === 'progress' && onProgress) {
                     onProgress(msg.message);
                 }
             };
-            worker.onerror = function (e) { reject(new Error('Worker error: ' + e.message)); };
+            worker.onerror = function (e) {
+                if (self.workers.get(cameraName) !== worker) { try { worker.terminate(); } catch (e2) { /* gone */ } }
+                reject(new Error('Worker error: ' + e.message));
+            };
             worker.postMessage({ type: 'open', file: file });
         });
     }
@@ -1615,9 +1621,9 @@ function finalizeLazyFrameGroup(session, fg, frameIdx) {
             var member = mm2 ? mm2.get(built[bi]._rawInstIndex) : undefined;
             if (member) {
                 if (member._lazy2d) {
-                    // Hydrate the member's 2D from the store instance at this row.
-                    member.adoptPointsFrom(built[bi]);
-                    member._lazy2d = false;
+                    // Hydrate the member's 2D from the store instance at this row
+                    // (and, for a user member, its hidden nodes from the row).
+                    adoptMemberRow(member, built[bi]);
                 }
                 grouped.push(member);
             } else {
