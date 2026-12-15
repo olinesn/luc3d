@@ -25,25 +25,25 @@
 //             pose/behavior-features.js, pose/behavior-rules.js,
 //             import-export/save-load.js
 
-import { state } from './app-state.js?v=f82221187a39';
-import { requestBehaviorRepaint } from './behavior-coding.js?v=f82221187a39';
+import { state } from './app-state.js?v=7f0d003aefe6';
+import { requestBehaviorRepaint } from './behavior-coding.js?v=7f0d003aefe6';
 import {
     cachedBehaviorContext, refreshBehaviorContext, computeFeatureColumns, floorPlanes, detectAllFrames, combineMutual,
-} from './behavior-detect.js?v=f82221187a39';
-import { setInfoTip } from './info-tip.js?v=f82221187a39';
-import { showLoading, hideLoading, yieldToPaint } from './loading-overlay.js?v=f82221187a39';
-import { ICON_INFO } from './plane-definition.js?v=f82221187a39';
-import { originState } from './origin-definition.js?v=f82221187a39';
-import { getTrackingThreshold } from './settings.js?v=f82221187a39';
+} from './behavior-detect.js?v=7f0d003aefe6';
+import { setInfoTip } from './info-tip.js?v=7f0d003aefe6';
+import { showLoading, hideLoading, yieldToPaint } from './loading-overlay.js?v=7f0d003aefe6';
+import { ICON_INFO } from './plane-definition.js?v=7f0d003aefe6';
+import { originState } from './origin-definition.js?v=7f0d003aefe6';
+import { getTrackingThreshold } from './settings.js?v=7f0d003aefe6';
 import {
     behaviors, behaviorById, behaviorByName, addBehavior, setBehaviorDetector, featureSettings, setFeatureSettings,
-} from '../pose/behavior-ethogram.js?v=f82221187a39';
-import { featureNamesFor, resolveFeatureName } from '../pose/behavior-features.js?v=f82221187a39';
+} from '../pose/behavior-ethogram.js?v=7f0d003aefe6';
+import { featureNamesFor, resolveFeatureName } from '../pose/behavior-features.js?v=7f0d003aefe6';
 import {
     DETECTOR_TEMPLATES, instantiateTemplate, normalizeDetector, detectorProblems, featureHistogram, scoreConditions,
     detectorBouts, orderedPairs,
-} from '../pose/behavior-rules.js?v=f82221187a39';
-import { markDirty, setStatus } from '../import-export/save-load.js?v=f82221187a39';
+} from '../pose/behavior-rules.js?v=7f0d003aefe6';
+import { markDirty, setStatus } from '../import-export/save-load.js?v=7f0d003aefe6';
 
 var HIST_BINS = 60;
 var LIVE_DELAY_MS = 120;

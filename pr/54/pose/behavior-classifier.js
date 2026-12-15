@@ -69,14 +69,14 @@
 import {
     FOREST_VERSION, DEFAULT_FOREST_PARAMS, binEdges, binColumn, finalizeForest, scoreBinnedRows, forestHash, mix32,
     classifierFeatureNames, featureRefs, missingFeatures, scoreForestsChunk, presentFrames,
-} from './behavior-forest.js?v=f82221187a39';
-import { planChunks, featurePadFrames, sliceChunkData, FEATURE_SPEC_VERSION } from './behavior-features.js?v=f82221187a39';
-import { scoresToBouts, secondsToFrames, framePrf, prCurve, boutPrf, exclusiveScores } from './behavior-postprocess.js?v=f82221187a39';
-import { runBehaviorChunks, runJob } from './behavior-pool.js?v=f82221187a39';
-import { behaviorById, exclusivePeers, behaviorPost } from './behavior-ethogram.js?v=f82221187a39';
-import { listBouts, boutIntervals, onBehaviorChange } from './behavior-labels.js?v=f82221187a39';
-import { behaviorRunOf, runThreshold } from './behavior-predictions.js?v=f82221187a39';
-import { POSE_CHECK_VERSION } from './behavior-tensor.js?v=f82221187a39';
+} from './behavior-forest.js?v=7f0d003aefe6';
+import { planChunks, featurePadFrames, sliceChunkData, FEATURE_SPEC_VERSION } from './behavior-features.js?v=7f0d003aefe6';
+import { scoresToBouts, secondsToFrames, framePrf, prCurve, boutPrf, exclusiveScores } from './behavior-postprocess.js?v=7f0d003aefe6';
+import { runBehaviorChunks, runJob } from './behavior-pool.js?v=7f0d003aefe6';
+import { behaviorById, exclusivePeers, behaviorPost } from './behavior-ethogram.js?v=7f0d003aefe6';
+import { listBouts, boutIntervals, onBehaviorChange } from './behavior-labels.js?v=7f0d003aefe6';
+import { behaviorRunOf, runThreshold } from './behavior-predictions.js?v=7f0d003aefe6';
+import { POSE_CHECK_VERSION } from './behavior-tensor.js?v=7f0d003aefe6';
 
 /** Frames and bouts each class needs before a behavior trains. */
 export var GATE_FRAMES = 20;

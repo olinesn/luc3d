@@ -27,8 +27,8 @@
  * HDF5 says one failed (`loading/h5-status-guard.js`), so a write that didn't finish
  * fails the camera's file instead of handing back a file with wrong rows.
  */
-import * as h5 from '../lib/h5wasm/hdf5_hl.js?v=f82221187a39';
-import { guardH5Status } from '../loading/h5-status-guard.js?v=f82221187a39';
+import * as h5 from '../lib/h5wasm/hdf5_hl.js?v=7f0d003aefe6';
+import { guardH5Status } from '../loading/h5-status-guard.js?v=7f0d003aefe6';
 
 let file = null;
 let guarded = false;
