@@ -1129,6 +1129,7 @@ export async function buildSessionFromSlpData(slpData, slpSessIdx, skeleton, opt
     // The file's provenance (e.g. campy-live-export's records), written back on save.
     session.fileProvenance = fileSessionProvenance(slpData.provenance,
         fileSessionNames(slpData.sessions), slpSessIdx);
+    session.fileNotKept = slpData.notKept || null;
     // A campy cage the file carries (campy-label-pack), moved onto these cameras.
     adoptProvenanceCage(session);
     // What the file says about each camera's video, for a save with none loaded.

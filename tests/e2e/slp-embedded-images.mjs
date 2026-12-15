@@ -483,7 +483,7 @@ try {
         {
             const page = await handlePage();
             await page.evaluate(async () => {
-                window.__opened = await window.__onDisk('opened.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                window.__opened = await window.__onDisk('opened.pkg.slp', 'out_of_order_no_negative.pkg.slp');
                 window.__asked = 0;
                 window.showOpenFilePicker = async () => [window.__opened];
                 window.showSaveFilePicker = async () => { window.__asked++; throw new Error('should not ask'); };
@@ -541,7 +541,7 @@ try {
             const second = await page.evaluate(() => window.__save());
             check(/^Saved \(/.test(second.status), 'a second Save works, with the images now read from the file saved over', second.status);
             check(eq(await page.evaluate(() => window.__showFresh([3, 5, 7, 9, 11, 6])), before), 'and still shows them');
-            await keep(page, 'window.__opened', 'over_itself.slp', 'out_of_order_embedded.pkg.slp', ['--edited', '5,1.75,1.25']);
+            await keep(page, 'window.__opened', 'over_itself.slp', 'out_of_order_no_negative.pkg.slp', ['--edited', '5,1.75,1.25']);
 
             await page.evaluate(() => window.__reopen(window.__opened));
             const s = await page.evaluate(() => window.__summary());
@@ -549,6 +549,39 @@ try {
             check(s.current === 5 && s.total === 12, 'on the same frame, with as many frames', s);
             check(eq(await page.evaluate(() => window.__showFresh([3, 5, 7, 9, 11, 6])), before), 'the same images on the same cameras at the same frames');
             check(eq(await page.evaluate(() => window.__poseAt(5, 'clip_a')), [1.75, 1.25]), 'and the edited label');
+            await page.close();
+        }
+
+        // The tests above save over `out_of_order_no_negative.pkg.slp`. The package it
+        // was made from holds a negative frame, which no LUC3D save keeps, so Save must
+        // not write over that one without asking (import-export/slp-not-kept.js).
+        console.log('  -- saving over a package holding what a save leaves out');
+        {
+            const page = await handlePage();
+            const got = await page.evaluate(async () => {
+                window.__opened = await window.__onDisk('opened.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                const original = await window.__bytesOf(window.__opened);
+                window.__asked = 0;
+                window.showSaveFilePicker = async () => {
+                    window.__asked++;
+                    throw new DOMException('cancelled', 'AbortError');
+                };
+                const { handleLoadSlpFile } = await import('/import-export/slp-import.js');
+                await handleLoadSlpFile(await window.__opened.getFile(), window.__opened);
+                await new Promise(r => setTimeout(r, 100));
+                const loadStatus = document.getElementById('statusText').textContent;
+                const handleTaken = window.__lucid.state.slpFileHandle === window.__opened;
+                await window.__editAt(5, 'clip_a', 1.5, 1.25);
+                const saved = await window.__save();
+                const after = await window.__bytesOf(window.__opened);
+                return {
+                    loadStatus, handleTaken, ...saved, asked: window.__asked,
+                    untouched: after.length === original.length && after.every((b, i) => b === original[i]),
+                };
+            });
+            check(got.handleTaken && /negative frames/.test(got.loadStatus), 'the load says a save would leave out its negative frame', got);
+            check(got.asked === 1 && got.status === 'Save cancelled' && got.dirty === true, 'Save asks where to save instead of writing over it', got);
+            check(got.untouched, 'and the package is untouched', got);
             await page.close();
         }
 
@@ -648,7 +681,7 @@ try {
         console.log('  -- two files in one project');
         {
             const page = await handlePage();
-            await page.setInputFiles('#__pick', fixture('out_of_order_embedded.pkg.slp'));
+            await page.setInputFiles('#__pick', fixture('out_of_order_no_negative.pkg.slp'));
             await page.evaluate(async () => {
                 window.__target = await window.__onDisk('first.pkg.slp', 'two_sessions.pkg.slp');
                 await window.__reopen(window.__target);
@@ -658,7 +691,7 @@ try {
             await page.waitForTimeout(100);
             const chooser = page.waitForEvent('filechooser');
             await page.evaluate(() => { window.__adding = import('/import-export/slp-import.js').then(m => m.handleAddSlp()); });
-            await (await chooser).setFiles(fixture('out_of_order_embedded.pkg.slp'));
+            await (await chooser).setFiles(fixture('out_of_order_no_negative.pkg.slp'));
             await page.evaluate(() => window.__adding);
             await page.waitForTimeout(100);
             const added = await page.evaluate(async () => {
@@ -689,7 +722,7 @@ try {
         {
             const page = await handlePage();
             const r = await page.evaluate(async () => {
-                window.__opened = await window.__onDisk('opened.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                window.__opened = await window.__onDisk('opened.pkg.slp', 'out_of_order_no_negative.pkg.slp');
                 window.__copy = await window.__onDisk('copy.pkg.slp', 'minimal_instance.pkg.slp');
                 await window.__reopen(window.__opened);
                 window.__lucid.state.slpFileHandle = window.__opened;
@@ -724,7 +757,7 @@ try {
         {
             const page = await handlePage();
             const r = await page.evaluate(async () => {
-                window.__source = await window.__onDisk('source.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                window.__source = await window.__onDisk('source.pkg.slp', 'out_of_order_no_negative.pkg.slp');
                 window.__target = await window.__onDisk('target.pkg.slp', 'minimal_instance.pkg.slp');
                 await window.__reopen(window.__source);
                 window.__lucid.state.slpFileHandle = window.__target;
@@ -763,7 +796,7 @@ try {
             const full = await handlePage();
             const cdp = await full.context().newCDPSession(full);
             await full.evaluate(async () => {
-                window.__target = await window.__onDisk('target.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                window.__target = await window.__onDisk('target.pkg.slp', 'out_of_order_no_negative.pkg.slp');
                 await window.__reopen(window.__target);
                 window.__lucid.state.slpFileHandle = window.__target;
                 window.__original = await window.__bytesOf(window.__target);
@@ -787,7 +820,7 @@ try {
             // Told it cannot read back the file it saved: said, and the save is still done.
             const noBack = await handlePage();
             const n = await noBack.evaluate(async () => {
-                const real = await window.__onDisk('real.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                const real = await window.__onDisk('real.pkg.slp', 'out_of_order_no_negative.pkg.slp');
                 await window.__reopen(real);
                 const getFile = real.getFile.bind(real);
                 const target = await window.__onDisk('target.pkg.slp', 'minimal_instance.pkg.slp');
@@ -853,7 +886,7 @@ try {
             // One that reads, and fails part way through opening, which logs that it did.
             page.removeAllListeners('console');
             const partWay = await page.evaluate(async () => {
-                const handle = await window.__onDisk('fails.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                const handle = await window.__onDisk('fails.pkg.slp', 'out_of_order_no_negative.pkg.slp');
                 window.showOpenFilePicker = async () => [handle];
                 const RealWorker = window.Worker;
                 window.Worker = function (url, options) {
@@ -875,7 +908,7 @@ try {
         {
             const page = await handlePage();
             await page.evaluate(async () => {
-                window.__opened = await window.__onDisk('opened.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                window.__opened = await window.__onDisk('opened.pkg.slp', 'out_of_order_no_negative.pkg.slp');
                 await window.__reopen(window.__opened);
                 window.__lucidSaveScratch = 'memory';
                 window.showSaveFilePicker = undefined;
@@ -900,7 +933,7 @@ try {
                 await new Promise(r => setTimeout(r, 100));
             });
             check(eq(await page.evaluate(() => window.__showFresh([5, 7, 3])), before), 'the downloaded file, built in memory, has the images');
-            pythonChecks.push(['downloaded', 'out_of_order_embedded.pkg.slp', to, []]);
+            pythonChecks.push(['downloaded', 'out_of_order_no_negative.pkg.slp', to, []]);
             await page.close();
         }
 
@@ -932,7 +965,7 @@ try {
         {
             const page = await handlePage();
             const r = await page.evaluate(async () => {
-                window.__target = await window.__onDisk('stream.pkg.slp', 'out_of_order_embedded.pkg.slp');
+                window.__target = await window.__onDisk('stream.pkg.slp', 'out_of_order_no_negative.pkg.slp');
                 await window.__reopen(window.__target);
                 const s = window.__lucid.state;
                 s.slpFileHandle = window.__target;
@@ -960,7 +993,7 @@ try {
             check(eq(r.after, r.shownBefore), 'and the project goes on showing its images', r);
             await page.evaluate(() => window.__reopen(window.__target));
             check(eq(await page.evaluate(() => window.__showFresh([5, 7, 3])), r.shownBefore), 'reopened: the images are in the file');
-            await keep(page, 'window.__target', 'streamed.slp', 'out_of_order_embedded.pkg.slp');
+            await keep(page, 'window.__target', 'streamed.slp', 'out_of_order_no_negative.pkg.slp');
             await page.close();
         }
 

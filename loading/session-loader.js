@@ -104,6 +104,7 @@ import { projectFolderStart } from './folder-picker-start.js';
 
 // Status UI moved to import-export/save-load.js in Pass 3c-1.
 import {
+    noteNotKept,
     setStatus, showLoading, hideLoading, ensureNo3dImportBlockingLoad,
 } from '../import-export/save-load.js';
 import { showLoadingProgress, createProgressPacer, yieldToPaint } from '../ui/loading-overlay.js';
@@ -2568,6 +2569,7 @@ export async function handleLoadSessionFolderSingleSlp() {
         // on save. This loader opens the file's first session only.
         session.fileProvenance = fileSessionProvenance(slpData.provenance,
             fileSessionNames(slpData.sessions), 0);
+        session.fileNotKept = slpData.notKept || null;
         // What the file says about each camera's video, for a save with none loaded.
         session.fileVideos = new Map();
         for (var fvk in videoIdxToCameraName) {
@@ -2903,6 +2905,8 @@ export async function handleLoadSessionFolderSingleSlp() {
         var campyFinal = withCampyWarnings(finalMsg, finalKind, session.campyRecording);
         campyFinal = withCompactNote(campyFinal.message, campyFinal.kind, session);
         setStatus(campyFinal.message, campyFinal.kind);
+
+        noteNotKept([session]);
         noteUnplayableVideos(codecFailures, videoFiles.length);
     } catch (err) {
         console.error('[single-slp] Error:', err);
@@ -3273,6 +3277,7 @@ export async function handleLoadProjectSlpLazy(slpFile, opts) {
                 var inFullNote = outsideFramesNote(keptOutsideCounts(state.sessions));
                 setStatus('Opened ' + slpFile.name + ' in full, not on demand: ' + eagerReason
                     + '. A file this large can run out of memory.' + (inFullNote ? ' ' + inFullNote : ''), 'warning');
+                noteNotKept(state.sessions);
             }
             return;
         }
@@ -3328,6 +3333,7 @@ export async function handleLoadProjectSlpLazy(slpFile, opts) {
         // The file's provenance (e.g. campy-live-export's records), written back on save.
         session.fileProvenance = fileSessionProvenance(labels.provenance,
             fileSessionNames(labels.rawSessionsJson), 0);
+        session.fileNotKept = labels.lucidNotKept || null;
         // A campy cage the file carries (campy-label-pack), moved onto these cameras.
         adoptProvenanceCage(session);
         // Identities: LUC3D's per-session list, else the file's `/identity`
@@ -3526,6 +3532,8 @@ export async function handleLoadProjectSlpLazy(slpFile, opts) {
                 + (videosAttached ? '' : '. File → Load Videos to show images.'), 'success', session.campyRecording);
             setStatus(plainStatus.message, plainStatus.kind);
         }
+
+        noteNotKept([session]);
     } catch (err) {
         console.error('[load-project-lazy] Error:', err);
         hideLoading();

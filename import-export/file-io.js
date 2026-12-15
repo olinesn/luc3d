@@ -3483,11 +3483,12 @@ export function convertAnalysisH5ToSlp(file) {
 }
 
 /**
- * Refuse a `.slp` file too new to read WITHOUT reading the rest of it, for a
- * loader that clears the open project before its read: the readers refuse such a
- * file themselves, but by then that project would be gone for nothing. Costs one
- * worker start and a metadata read, so the loaders that change nothing before
- * they read don't use it.
+ * Refuse a `.slp` file LUC3D can't read (too new, or compressed with a filter this
+ * HDF5 build doesn't have) WITHOUT reading the rest of it, for a loader that clears
+ * the open project before its read: the readers refuse such a file themselves, but
+ * by then that project would be gone for nothing. Costs one worker start and a
+ * read of each dataset's header, so the loaders that change nothing before they
+ * read don't use it.
  *
  * Any other failure resolves: it belongs to the real read, in that read's words.
  *

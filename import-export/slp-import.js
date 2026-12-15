@@ -46,6 +46,7 @@ import { keepSuggestions } from './kept-suggestions.js';
 import { storeFromParsedFrames } from '../loading/lazy-store-rows.js';
 import { stampFrameIdentitiesFromGroups } from './frame-identity-metadata.js';
 import {
+    noteNotKept,
     showLoading, hideLoading, setStatus, clearDirty, markDirty, ensureNo3dImportBlockingLoad,
 } from './save-load.js';
 
@@ -938,6 +939,8 @@ export async function handleLoadSlpFile(slpFile, fileHandle) {
             + (loadWarn.length ? ' — ' + loadWarn.join('; ') : ''), loadWarn.length ? 'warning' : 'success',
             state.sessions.find(function (cs) { return compactRoundingOf(cs.fileProvenance); }) || null);
         setStatus(loadedStatus.message, loadedStatus.kind);
+
+        noteNotKept(state.sessions);
 
         // One skeleton per project: a multi-session .slp otherwise carries a
         // per-session skeleton each. Prompt for a single unifying skeleton file,
