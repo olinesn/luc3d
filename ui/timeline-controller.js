@@ -22,7 +22,8 @@
  *                   `setCachedTimelineHeight(px)`.
  *
  * The module reads the Timeline instance through the live `timeline` export
- * of `ui/app-state.js` (set by `setTimeline()`; there is no `state.timeline`).
+ * of `ui/app-state.js` (set by `setTimeline()`), with `state.timeline` as a
+ * fallback for callers that set it.
  * That module is intentionally lightweight — it does not transitively import
  * `app.js` — so this module can be safely bridged into the test runner.
  */
