@@ -19,17 +19,17 @@
 //             pose/behavior-ethogram.js, pose/behavior-classifier.js,
 //             import-export/save-load.js
 
-import { state } from './app-state.js?v=2a99c05a5867';
+import { state } from './app-state.js?v=555648417b83';
 import {
     classifierStatus, trainClassifiers, applyClassifierPost, exportClassifiers, showImportClassifiers, isTraining, fmt,
     lastTrainingReport, openSessionByName,
-} from './behavior-train.js?v=2a99c05a5867';
-import { detectAllFrames, detectionFps } from './behavior-detect.js?v=2a99c05a5867';
-import { setInfoTip } from './info-tip.js?v=2a99c05a5867';
-import { ICON_INFO } from './plane-definition.js?v=2a99c05a5867';
-import { behaviorById, behaviorPost } from '../pose/behavior-ethogram.js?v=2a99c05a5867';
-import { evaluateAt, topFeatures, onModelsChange, GATE_FRAMES, GATE_BOUTS } from '../pose/behavior-classifier.js?v=2a99c05a5867';
-import { setStatus } from '../import-export/save-load.js?v=2a99c05a5867';
+} from './behavior-train.js?v=555648417b83';
+import { detectAllFrames, detectionFps } from './behavior-detect.js?v=555648417b83';
+import { setInfoTip } from './info-tip.js?v=555648417b83';
+import { ICON_INFO } from './plane-definition.js?v=555648417b83';
+import { behaviorById, behaviorPost } from '../pose/behavior-ethogram.js?v=555648417b83';
+import { evaluateAt, topFeatures, onModelsChange, GATE_FRAMES, GATE_BOUTS } from '../pose/behavior-classifier.js?v=555648417b83';
+import { setStatus } from '../import-export/save-load.js?v=555648417b83';
 
 var INFO = {
     train: 'A classifier learns a behavior from the frames you labelled — present and "not"; unlabelled frames teach ' +

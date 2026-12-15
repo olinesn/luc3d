@@ -26,7 +26,7 @@
 //
 // Depends on: lib/umap-js/umap-js.esm.js
 
-import { UMAP } from '../lib/umap-js/umap-js.esm.js?v=2a99c05a5867';
+import { UMAP } from '../lib/umap-js/umap-js.esm.js?v=555648417b83';
 
 /**
  * The fuzzy graph as umap-js reads it, in typed arrays, rows and columns sorted:

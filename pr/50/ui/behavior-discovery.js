@@ -17,14 +17,14 @@
 //             ui/behavior-coding.js, pose/behavior-discovery.js, pose/behavior-states.js,
 //             pose/behavior-ethogram.js, import-export/save-load.js
 
-import { state } from './app-state.js?v=2a99c05a5867';
-import { showLoading, showLoadingProgress, hideLoading, yieldToPaint } from './loading-overlay.js?v=2a99c05a5867';
-import { buildBehaviorContext, cachedBehaviorContext, sessionFps } from './behavior-detect.js?v=2a99c05a5867';
-import { requestBehaviorRepaint, setReviewFocus, goToBehaviorFrame, openBehaviorTab, behaviorUi } from './behavior-coding.js?v=2a99c05a5867';
-import { discoverBehaviors, storeDiscovery } from '../pose/behavior-discovery.js?v=2a99c05a5867';
-import { stateColor, stateLabel, statesToBouts, OTHER_STATE_COLOR } from '../pose/behavior-states.js?v=2a99c05a5867';
-import { behaviorById } from '../pose/behavior-ethogram.js?v=2a99c05a5867';
-import { setStatus } from '../import-export/save-load.js?v=2a99c05a5867';
+import { state } from './app-state.js?v=555648417b83';
+import { showLoading, showLoadingProgress, hideLoading, yieldToPaint } from './loading-overlay.js?v=555648417b83';
+import { buildBehaviorContext, cachedBehaviorContext, sessionFps } from './behavior-detect.js?v=555648417b83';
+import { requestBehaviorRepaint, setReviewFocus, goToBehaviorFrame, openBehaviorTab, behaviorUi } from './behavior-coding.js?v=555648417b83';
+import { discoverBehaviors, storeDiscovery } from '../pose/behavior-discovery.js?v=555648417b83';
+import { stateColor, stateLabel, statesToBouts, OTHER_STATE_COLOR } from '../pose/behavior-states.js?v=555648417b83';
+import { behaviorById } from '../pose/behavior-ethogram.js?v=555648417b83';
+import { setStatus } from '../import-export/save-load.js?v=555648417b83';
 
 /** The layer a run makes unless told otherwise. */
 export var DEFAULT_DISCOVERY_LAYER = 'Discovery';

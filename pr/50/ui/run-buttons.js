@@ -10,9 +10,9 @@
  * Depends on: ui/app-state.js, ui/behavior-detect.js, pose/run-state.js
  */
 
-import { state } from './app-state.js?v=2a99c05a5867';
-import { detectionEnv, ensurePredictionInputChecked } from './behavior-detect.js?v=2a99c05a5867';
-import { hasTrackResult, hasTriangulateResult, hasBehaviorResult } from '../pose/run-state.js?v=2a99c05a5867';
+import { state } from './app-state.js?v=555648417b83';
+import { detectionEnv, ensurePredictionInputChecked } from './behavior-detect.js?v=555648417b83';
+import { hasTrackResult, hasTriangulateResult, hasBehaviorResult } from '../pose/run-state.js?v=555648417b83';
 
 /** Re-derive the buttons' blue state from the active session. */
 export function syncRunButtons() {

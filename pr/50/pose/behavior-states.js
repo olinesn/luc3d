@@ -44,8 +44,8 @@
 //
 // Depends on: pose/behavior-labels.js, pose/pose-data.js (the identity-swap hook)
 
-import { listBouts } from './behavior-labels.js?v=2a99c05a5867';
-import { onIdentitySwap } from './pose-data.js?v=2a99c05a5867';
+import { listBouts } from './behavior-labels.js?v=555648417b83';
+import { onIdentitySwap } from './pose-data.js?v=555648417b83';
 
 /** Where a layer's states came from. */
 export var STATE_SOURCES = ['keypoint-MoSeq', 'discovery'];

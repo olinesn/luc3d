@@ -44,10 +44,10 @@
  * and are terminated after 30 s idle. One run owns the pool at a time (a
  * concurrent second run goes inline).
  */
-import { computeFeatureChunk } from './behavior-features.js?v=2a99c05a5867';
-import { scoreDetectorsChunk } from './behavior-rules.js?v=2a99c05a5867';
-import { extractTrainingRows, scoreForestsChunk, trainTrees } from './behavior-forest.js?v=2a99c05a5867';
-import { binRowsChunk, clusterLabelsChunk, knnRows, trainClusterTrees } from './behavior-discovery-core.js?v=2a99c05a5867';
+import { computeFeatureChunk } from './behavior-features.js?v=555648417b83';
+import { scoreDetectorsChunk } from './behavior-rules.js?v=555648417b83';
+import { extractTrainingRows, scoreForestsChunk, trainTrees } from './behavior-forest.js?v=555648417b83';
+import { binRowsChunk, clusterLabelsChunk, knnRows, trainClusterTrees } from './behavior-discovery-core.js?v=555648417b83';
 
 /** Below this many animal-frames a run stays inline. */
 export const MIN_WORKLOAD = 40000;
@@ -78,7 +78,7 @@ function getPool() {
     }
     if (pool) terminatePool();
     try {
-        const url = new URL('pose/behavior-worker.js?v=2a99c05a5867', document.baseURI);
+        const url = new URL('pose/behavior-worker.js?v=555648417b83', document.baseURI);
         const workers = [];
         for (let i = 0; i < n; i++) workers.push({ w: new Worker(url, { type: 'module' }), busy: false });
         pool = { workers, idleTimer: null };

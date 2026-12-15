@@ -21,10 +21,10 @@
  *   { type: 'done', id, result }   (every typed array transferred)
  *   { type: 'error', id, message }
  */
-import { computeFeatureChunk } from './behavior-features.js?v=2a99c05a5867';
-import { scoreDetectorsChunk } from './behavior-rules.js?v=2a99c05a5867';
-import { extractTrainingRows, scoreForestsChunk, trainTrees } from './behavior-forest.js?v=2a99c05a5867';
-import { binRowsChunk, clusterLabelsChunk, knnRows, trainClusterTrees } from './behavior-discovery-core.js?v=2a99c05a5867';
+import { computeFeatureChunk } from './behavior-features.js?v=555648417b83';
+import { scoreDetectorsChunk } from './behavior-rules.js?v=555648417b83';
+import { extractTrainingRows, scoreForestsChunk, trainTrees } from './behavior-forest.js?v=555648417b83';
+import { binRowsChunk, clusterLabelsChunk, knnRows, trainClusterTrees } from './behavior-discovery-core.js?v=555648417b83';
 
 var shared = { key: null, value: null };
 
