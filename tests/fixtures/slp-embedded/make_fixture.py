@@ -26,6 +26,12 @@ exactly which video and frame it is looking at.
     same_camera_names.pkg.slp  two sessions whose cameras have the same names, as a real
                             rig's do, with different images. One source video's name is
                             not plain ASCII.
+    out_of_order_no_negative.pkg.slp  `out_of_order_embedded.pkg.slp` (below) with its
+                            one negative frame taken out (`negative_frames` kept, with
+                            no rows, as Python writes it): a LUC3D save drops negative
+                            frames, so Save asks where to save over the original
+                            (`import-export/slp-not-kept.js`), and the tests that save
+                            over a package without asking use this one.
 
 The other two files here are copies from sleap-io.js `tests/data/slp`:
 `minimal_instance.pkg.slp` is a real SLEAP package (variable-length int8 rows, the
@@ -384,6 +390,18 @@ def same_camera_names() -> None:
         tables(f, [(0, 1), (1, 1), (2, 1), (3, 1)])
 
 
+def out_of_order_no_negative() -> None:
+    with h5py.File(HERE / "out_of_order_embedded.pkg.slp", "r") as src, \
+            h5py.File(HERE / "out_of_order_no_negative.pkg.slp", "w") as f:
+        for key, value in src.attrs.items():
+            f.attrs[key] = value
+        for name in src:
+            if name == "negative_frames":
+                f.create_dataset(name, shape=(0,), dtype=src[name].dtype, maxshape=(None,))
+            else:
+                src.copy(src[name], f, name)
+
+
 def check() -> None:
     import sleap_io as sio
 
@@ -432,6 +450,13 @@ def check() -> None:
     assert [c.name for c in labels.sessions[1].cameras] == ["north", "south"]
     assert int(np.asarray(labels.videos[2][2]).ravel()[0]) == 122
 
+    whole = sio.load_slp(str(HERE / "out_of_order_embedded.pkg.slp"))
+    labels = sio.load_slp(str(HERE / "out_of_order_no_negative.pkg.slp"))
+    assert [(lf.frame_idx, lf.is_negative) for lf in whole.labeled_frames if lf.is_negative] == [(9, True)]
+    assert not any(lf.is_negative for lf in labels.labeled_frames)
+    assert [(labels.videos.index(lf.video), lf.frame_idx, len(lf.instances)) for lf in labels.labeled_frames] == \
+        [(whole.videos.index(lf.video), lf.frame_idx, len(lf.instances)) for lf in whole.labeled_frames]
+
 
 if __name__ == "__main__":
     two_sessions()
@@ -443,6 +468,7 @@ if __name__ == "__main__":
     raw_pixels()
     video_in_no_session()
     same_camera_names()
+    out_of_order_no_negative()
     check()
     for path in sorted(HERE.glob("*.slp")):
         print(path.name, path.stat().st_size, "bytes")
