@@ -68,6 +68,11 @@ const PLANE_LOCKED_TOOLBAR_IDS = [
  * settings, and the mode blocks runs. Making the menus Tab stops works, but takes
  * Sessions to the User checkbox from 1 press to 13.
  *
+ * Nothing opens those three by keyboard, because their buttons are disabled, so
+ * what is in them is mouse-only in the mode. That is on purpose: planes are placed by dragging, only runs read those
+ * settings, and the mode blocks runs. Making the menus Tab stops works, but takes
+ * Sessions to the User checkbox from 1 press to 13.
+ *
  * @type {string[]}
  */
 const PLANE_LOCKED_DROPDOWN_IDS = ['instanceDropdown', 'groupDropdown'];
