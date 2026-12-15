@@ -43,7 +43,7 @@
  * `setupPanelRail` (it lives in `ui/ui-wiring.js`, which would close a cycle
  * for `ui/id-switch-modal.js` and `ui/plane-definition.js`).
  */
-import { railIconSvg } from './panel-rail-icons.js?v=1131338311da';
+import { railIconSvg } from './panel-rail-icons.js?v=f028f3b5f7fb';
 
 /** Rail and stack order = the old tab bar's order. `tab` is the `.panel-tab-content` element id. */
 export const PANEL_RAIL_PANELS = [
@@ -51,6 +51,7 @@ export const PANEL_RAIL_PANELS = [
     { tab: 'tabVisibility', label: 'Visibility', icon: 'eye' },
     { tab: 'tabIdSwitches', label: 'ID Switches', icon: 'arrow-left-right' },
     { tab: 'tabModelCheck', label: 'Misreads', icon: 'scan-search' },   // a model check's misread animals; 'Model Check' is wider than the rail's 132 px
+    { tab: 'tabOutlines', label: 'Outlines', icon: 'lasso' },
     { tab: 'tabVideos', label: 'Videos', icon: 'film' },
     { tab: 'tabCameras', label: 'Cameras', icon: 'camera' },
     { tab: 'tabSkeleton', label: 'Skeleton', icon: 'bone' },

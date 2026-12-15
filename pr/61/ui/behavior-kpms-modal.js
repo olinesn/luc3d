@@ -25,20 +25,21 @@
 //             pose/behavior-tensor.js, pose/behavior-ethogram.js, import-export/kpms-io.js,
 //             import-export/save-load.js, loading/cold-read-guard.js
 
-import { state } from './app-state.js?v=1131338311da';
-import { sessionAnimals, armedRange, openBehaviorTab } from './behavior-coding.js?v=1131338311da';
-import { buildBehaviorContext, cachedBehaviorContext } from './behavior-detect.js?v=1131338311da';
-import { behaviorSessionInfo } from './behavior-io-modal.js?v=1131338311da';
-import { showLoading, showLoadingProgress, hideLoading, yieldToPaint, createProgressPacer } from './loading-overlay.js?v=1131338311da';
-import { setStateLayer, stateLayer, cleanLayerName, runsFromSequence } from '../pose/behavior-states.js?v=1131338311da';
-import { resolveBody, hasIdentified3d, pick2dCamera } from '../pose/behavior-tensor.js?v=1131338311da';
-import { featureSettings } from '../pose/behavior-ethogram.js?v=1131338311da';
+import { state } from './app-state.js?v=f028f3b5f7fb';
+import { sessionAnimals, armedRange, openBehaviorTab } from './behavior-coding.js?v=f028f3b5f7fb';
+import { buildBehaviorContext, cachedBehaviorContext } from './behavior-detect.js?v=f028f3b5f7fb';
+import { behaviorSessionInfo } from './behavior-io-modal.js?v=f028f3b5f7fb';
+import { showLoading, showLoadingProgress, hideLoading, yieldToPaint, createProgressPacer } from './loading-overlay.js?v=f028f3b5f7fb';
+import { setStateLayer, stateLayer, cleanLayerName, runsFromSequence } from '../pose/behavior-states.js?v=f028f3b5f7fb';
+import { resolveBody, hasIdentified3d, pick2dCamera } from '../pose/behavior-tensor.js?v=f028f3b5f7fb';
+import { featureSettings } from '../pose/behavior-ethogram.js?v=f028f3b5f7fb';
 import {
     KPMS_MANIFEST, kpmsBodypartNames, recordingNames, coordinateDecimals, poseCsvChunks, kpmsManifest,
     parseKpmsManifest, readResultsH5, parseResultsCsv, recordingOfCsv, parseSyllableNames, matchRecordings,
-} from '../import-export/kpms-io.js?v=1131338311da';
-import { setStatus } from '../import-export/save-load.js?v=1131338311da';
-import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=1131338311da';
+} from '../import-export/kpms-io.js?v=f028f3b5f7fb';
+import { setStatus } from '../import-export/save-load.js?v=f028f3b5f7fb';
+import { initH5wasm } from '../import-export/file-io.js?v=f028f3b5f7fb';
+import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=f028f3b5f7fb';
 
 var PREFS_KEY = 'lucid.kpmsExport';
 var ROWS_PER_CHUNK = 4096;
@@ -398,13 +399,6 @@ async function readText(entry) {
     return new TextDecoder('utf-8').decode(new Uint8Array(await readBlobArrayBuffer(f)));
 }
 
-/** h5wasm, ready (the vendored IIFE's global). */
-async function h5wasmModule() {
-    if (typeof h5wasm === 'undefined') throw new Error('h5wasm is not loaded');
-    await h5wasm.ready;
-    return h5wasm;
-}
-
 /**
  * Read one source's syllables.
  * @returns {Promise<{recordings: Array<{name, syllables: Int32Array}>, skipped: string[]}>}
@@ -416,7 +410,7 @@ async function readSource(src) {
         showLoading('Reading ' + f.name + ' (' + n(Math.round(f.size / 1048576)) + ' MB)…', { title: title });
         await yieldToPaint();
         var bytes = new Uint8Array(await readBlobArrayBuffer(f));
-        var h5 = await h5wasmModule();
+        var h5 = await initH5wasm();   // the vendored IIFE's global, with its failed-read guard
         var path = '/kpms-results-' + Date.now() + '.h5';
         h5.FS.writeFile(path, bytes);
         bytes = null;

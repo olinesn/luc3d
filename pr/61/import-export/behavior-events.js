@@ -57,10 +57,10 @@
 // Depends on: pose/behavior-ethogram.js, pose/behavior-labels.js, pose/behavior-predictions.js,
 // pose/placeholder-cameras.js
 
-import { behaviors, behaviorById, normalizeBehaviorKey } from '../pose/behavior-ethogram.js?v=1131338311da';
-import { exportBoutRows } from '../pose/behavior-labels.js?v=1131338311da';
-import { exportPredictionEvents } from '../pose/behavior-predictions.js?v=1131338311da';
-import { hasRealCalibration } from '../pose/placeholder-cameras.js?v=1131338311da';
+import { behaviors, behaviorById, normalizeBehaviorKey } from '../pose/behavior-ethogram.js?v=f028f3b5f7fb';
+import { exportBoutRows } from '../pose/behavior-labels.js?v=f028f3b5f7fb';
+import { exportPredictionEvents } from '../pose/behavior-predictions.js?v=f028f3b5f7fb';
+import { hasRealCalibration } from '../pose/placeholder-cameras.js?v=f028f3b5f7fb';
 
 /** Sources of a labelled bout, as saved. */
 var SOURCE_NAMES = { m: 'manual', a: 'accepted_prediction', i: 'imported' };
@@ -203,8 +203,9 @@ export function buildBehaviorEvents(SIO, items) {
 
 /**
  * What a save needs to write one of a file's videos back: what the file said about it.
- * A save writes no images, so an embedded video goes back as its source, with no
- * `dataset` to point at images the new file does not hold.
+ * A save copies the images of a session's cameras only (`slp-image-save.js`), so an
+ * embedded video outside them goes back as its source, with no `dataset` to point at
+ * images the new file does not hold.
  */
 function fileVideoRecord(v) {
     var embedded = !!v.hasEmbeddedImages, source = v.sourceVideo || null;
