@@ -19,19 +19,19 @@
 // a circular import is still `undefined`. That rule is what makes this feature's
 // existing cycles safe, and it applies here unchanged.
 
-import { state } from './app-state.js?v=b1a45c152b74';
-import { setInfoTip } from './info-tip.js?v=b1a45c152b74';
-import { showPlaneDialog } from './plane-dialog.js?v=b1a45c152b74';
-import { setStatus, markDirty } from '../import-export/save-load.js?v=b1a45c152b74';
-import { PIN_STATES } from '../pose/plane-nodes.js?v=b1a45c152b74';
-import { nodeFreezeState } from '../pose/plane-data.js?v=b1a45c152b74';
-import { reprojectPointCamera } from '../pose/triangulation.js?v=b1a45c152b74';
-import { isOriginModeActive } from './origin-definition.js?v=b1a45c152b74';
+import { state } from './app-state.js?v=f82221187a39';
+import { setInfoTip } from './info-tip.js?v=f82221187a39';
+import { showPlaneDialog } from './plane-dialog.js?v=f82221187a39';
+import { setStatus, markDirty } from '../import-export/save-load.js?v=f82221187a39';
+import { PIN_STATES } from '../pose/plane-nodes.js?v=f82221187a39';
+import { nodeFreezeState } from '../pose/plane-data.js?v=f82221187a39';
+import { reprojectPointCamera } from '../pose/triangulation.js?v=f82221187a39';
+import { isOriginModeActive } from './origin-definition.js?v=f82221187a39';
 import {
     ICON_PIN, ICON_INFO, makeDeleteButton, setEmptyState, redraw,
     planeModel, planePool, planeState, refreshPlanePanel,
     refreshTriangulationErrors, syncPlanes3D, syncSelectedNode3D,
-} from './plane-definition.js?v=b1a45c152b74';
+} from './plane-definition.js?v=f82221187a39';
 
 /**
  * User-facing names for the three pin states.

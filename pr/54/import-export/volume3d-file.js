@@ -13,11 +13,11 @@
  *                    node name; the chains the skeleton check guards, e.g. the tail and the head)
  * Rows carry no identity: each Triangulate solve matches its group to the frame's rows by 3D distance.
  */
-import { initH5wasm, pickFiles } from './file-io.js?v=b1a45c152b74';
-import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=b1a45c152b74';
-import { showLoading, hideLoading, setStatus } from './save-load.js?v=b1a45c152b74';
-import { state } from '../ui/app-state.js?v=b1a45c152b74';
-import { setSessionVolume, volumeNodeCoverage, volumeChains, getVolumeSettings } from '../pose/volume3d.js?v=b1a45c152b74';
+import { initH5wasm, pickFiles } from './file-io.js?v=f82221187a39';
+import { readBlobArrayBuffer } from '../loading/cold-read-guard.js?v=f82221187a39';
+import { showLoading, hideLoading, setStatus } from './save-load.js?v=f82221187a39';
+import { state } from '../ui/app-state.js?v=f82221187a39';
+import { setSessionVolume, volumeNodeCoverage, volumeChains, getVolumeSettings } from '../pose/volume3d.js?v=f82221187a39';
 
 export const VOLUME3D_FORMAT = 'lucid-volume3d/1';
 

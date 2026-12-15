@@ -238,7 +238,24 @@ async function stepSession1(page, tag, video) {
         v = await stepTo(page, NEXT, frame);
         check(v.frame === frame && v.status === status, `${tag}: Next → frame ${frame}, "${status}"`, [v.frame, v.status]);
     }
-    if (video) check(Math.abs(v.thumb - 100 * 42 / (v.total - 1)) < 0.01, `${tag}: the seekbar thumb is on frame 42`, [v.thumb, v.total]);
+    if (video) {
+        // The step sets the frame number at once, but the thumb moves with the picture, once the
+        // seek has painted (seekToFrame → updateSeekbar). A decode can take longer than stepTo's
+        // 50 ms: while Chrome refuses a decoder, the step waits and asks again (REFUSAL_RETRY_MS).
+        const t0 = Date.now();
+        await page.waitForFunction(f => {
+            const t = parseFloat(document.getElementById('seekbarThumb').style.left);
+            return Math.abs(t - 100 * f / (window.__lucid.state.totalFrames - 1)) < 0.01;
+        }, 42, { timeout: 20000 }).catch(() => {});
+        const lag = Date.now() - t0;
+        v = await view(page);
+        const stats = await page.evaluate(async () => {
+            const V = await import('/loading/video.js');
+            return V.decoderRefusalStats ? V.decoderRefusalStats() : null;
+        });
+        console.log(`  ${tag}: the thumb reached frame 42 ${lag} ms after stepTo returned; decoder refusals so far ${JSON.stringify(stats)}`);
+        check(Math.abs(v.thumb - 100 * 42 / (v.total - 1)) < 0.01, `${tag}: the seekbar thumb is on frame 42`, [v.thumb, v.total]);
+    }
     v = await stepTo(page, NEXT, 42);
     check(v.frame === 42 && v.status === 'No next suggestion: 4 of 4 is the last', `${tag}: Next at the last stays there and says so`, [v.frame, v.status]);
     v = await stepTo(page, PREV, 17);
