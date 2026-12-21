@@ -13,10 +13,11 @@
 //   a behavior's letter   start / stop that state (or code that point) for the
 //                         focal animal at the playhead; with a range armed,
 //                         label the range (Shift + letter: label it "not")
-//   1–9                   pick the focal animal (instead of assigning an
-//                         identity), or the target a social behavior waits for
+//   1–9                   pick the focal animal (instead of selecting a
+//                         pose), or the target a social behavior waits for
 //   [  /  ]               arm a range: its start / its end at the playhead
-//   ,  /  .               previous / next bout (focal animal, selected behavior)
+//   ,  /  .               previous / next bout (focal animal, selected behavior;
+//                         instead of the Suggestions panel's previous / next)
 //   Mod+Z / Mod+Shift+Z   undo / redo behavior edits
 //   Esc                   cancel the target question or the armed range;
 //                         otherwise leave the mode

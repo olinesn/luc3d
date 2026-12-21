@@ -37,6 +37,7 @@ import { updateInfoPanel, updateFrameInfo, updateTriangulationBadge,
          populateTimelineVisibility } from './info-panel.js';
 import { consumeInfoPanelStale, collapseViewport3D } from './panel-visibility.js';
 import { alignToCageEnabled, setAlignToCage, activeViewFrame } from './view-frame-3d.js';
+import { originState } from './plane-state.js';
 // Block 2 (Prompt 4): rename migration for the per-session hidden-track
 // / hidden-identity Sets when the user renames an entity.
 import { renameHiddenTrack, renameHiddenIdentity } from './timeline-visibility.js';
@@ -89,7 +90,6 @@ import { installSeekbarTooltip } from './seekbar-tooltip.js';
 import { installSeekbarPreview } from './seekbar-preview.js';
 import { showReadoutFrame, refreshReadoutTotals } from './frame-readout.js';
 import { installSeekbarMarkers, seekbarMarkerAt, describeSwitchMarker, setSeekbarMarkerFrames } from './seekbar-markers.js';
-import { stepToSuggestedFrame } from './suggested-frame-nav.js';
 import { installSeekbarTicks, refreshSeekbarTicks } from './seekbar-ticks.js';
 // Pass 3i-2: triangulation orchestration moved out of app.js.
 import { triangulateCurrentFrame, triangulateAllFrames } from '../pose/triangulation.js';
@@ -141,8 +141,11 @@ import {
     nameExists, countNulledByCamera, deleteTrackAt, deleteIdentityAt,
 } from './track-identity-ops.js';
 import { setSessionRotation } from './video-filters.js';
+import { stepSuggestionNav, selectSuggestionOnScreen } from './suggestions-panel.js';
+import { stepToSuggestedFrame } from './suggested-frame-nav.js';
 import { refreshOutlinePanel, flagOutlineUnderPointer } from './outline-flags-panel.js';
 import { toggleOutlineBrush } from './outline-brush.js';
+import { hideDragMagnifiers } from './drag-magnifier.js';
 
 /**
  * The handle File ▸ Save may write back to for a file opened with
@@ -1575,9 +1578,13 @@ export function setupMenus() {
             viewport3d.fitToScene();
         }
         var hasCage = !!(state.session && state.session.campyCage);
-        setStatus(on
+        var msg = on
             ? (hasCage ? '3D view stands on the cage floor' : 'Align 3D View to Cage is on: this session has no cage, so the 3D view keeps the calibration\'s frame')
-            : '3D view shows the calibration\'s own frame', 'info');
+            : '3D view shows the calibration\'s own frame';
+        // A Set Origin frame wins over both (Viewport3D.shownFrame).
+        if (originState.frame) msg = (on ? 'Align 3D View to Cage is on' : 'Align 3D View to Cage is off')
+            + ': the origin you set stays in front until you reset it';
+        setStatus(msg, 'info');
     });
 
     document.getElementById('menuResetView').addEventListener('click', function () {
@@ -2412,14 +2419,16 @@ export function setupUI() {
     document.addEventListener('keydown', function (e) {
         if (shouldIgnoreShortcut(e)) return;
 
-        // Identity assignment: 1-9 (no modifier) — works on groups AND unlinked
-        if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key >= '1' && e.key <= '9') {
+        // Identity assignment: Alt+1-9 (Option on a Mac) — works on groups AND
+        // unlinked. By key code: Option+digit types another character on a
+        // Mac. The bare digits pick a pose (selectPose1-9, as in SLEAP).
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code >= 'Digit1' && e.code <= 'Digit9') {
             if (!state.session || !interactionManager) return;
             var selectedGroup = interactionManager.selectedInstanceGroup;
             var selectedUl = interactionManager.selectedUnlinked;
             if (!selectedGroup && !selectedUl) return; // Nothing selected
             e.preventDefault();
-            var identityNum = parseInt(e.key) - 1;
+            var identityNum = parseInt(e.code.replace('Digit', '')) - 1;
             while (state.session.identities.length <= identityNum) {
                 state.session.addIdentity('id_' + state.session.identities.length);
             }
@@ -2468,6 +2477,11 @@ export function setupUI() {
         var cb = document.getElementById(id);
         if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }
     }
+    setHandler('nextSuggestion', function () { stepSuggestionNav(1); });
+    setHandler('prevSuggestion', function () { stepSuggestionNav(-1); });
+    // The suggested FRAMES, every view at once, in the list's order (ui/suggested-frame-nav.js).
+    setHandler('nextSuggestedFrame', function () { stepToSuggestedFrame(1, jumpToSuggestedFrame); });
+    setHandler('prevSuggestedFrame', function () { stepToSuggestedFrame(-1, jumpToSuggestedFrame); });
     setHandler('toggleUser', function () { toggleVisCheckbox('visUser'); });
     setHandler('togglePredicted', function () { toggleVisCheckbox('visPredicted'); });
     setHandler('toggleReproj', function () { toggleVisCheckbox('visReprojections'); });
@@ -2495,6 +2509,22 @@ export function setupUI() {
     setHandler('addInstanceSmart', function () { addNewInstanceSmart(); });
     setHandler('copyInstance', copySelectedInstance);
     setHandler('pasteInstance', pasteInstance);
+    // Cmd/Ctrl+Z: undo the last Shift+click mark-done (pose/pose-done.js), the
+    // one pose edit with an undo. The outline brush takes Cmd/Ctrl+Z first
+    // while it is out (its capture-phase listener).
+    setHandler('undoMarkPoseDone', function () {
+        if (!interactionManager || !state.session) return;
+        var res = interactionManager.undoMarkPoseDone();
+        if (!res.undone) {
+            setStatus('Nothing to undo: only the last Shift+click (mark done) can be undone, on its frame, before the pose is edited');
+            return;
+        }
+        markDirty();
+        if (timeline) timeline.setFrameModified(state.currentFrame, true);
+        drawAllOverlays(state.currentFrame);
+        setStatus('Undid mark done in ' + res.viewName + ': ' + res.count.toLocaleString('en-US') +
+            ' node' + (res.count === 1 ? '' : 's') + ' untouched again', 'success');
+    });
     setHandler('trackFrame', function () { trackCurrentFrame(); });
     setHandler('trackAll', function () { trackAll(); });
     setHandler('findMatch', function () {
@@ -2509,9 +2539,50 @@ export function setupUI() {
     // has unwinding to do (Set Origin Mode, the angle dialog, the toolbar lock)
     // and a second entry point would be a second place to forget it.
     setHandler('definePlanes', function () { togglePlaneMode(); });
-    // A .slp's suggestions, in the file's order (ui/suggested-frame-nav.js).
-    setHandler('prevSuggestedFrame', function () { stepToSuggestedFrame(-1, jumpToFrame); });
-    setHandler('nextSuggestedFrame', function () { stepToSuggestedFrame(1, jumpToFrame); });
+
+    // Picking a pose by keyboard, as in SLEAP 1.6.5 (ui/pose-pick.js): 1-9
+    // select the Nth pose drawn in the view, ` the next one. The view is the
+    // one under the pointer, else the solo view, else the active pane.
+    function poseKeyView() {
+        if (!interactionManager) return null;
+        var names = state.views.map(function (v) { return v.name; });
+        var lv = interactionManager.lastInteractedView;
+        if (interactionManager.lastCursorPos && lv && names.indexOf(lv) >= 0) return lv;
+        if (state.viewMode === 'single' && state.views[state.singleViewIndex]) return state.views[state.singleViewIndex].name;
+        var av = getActiveView();
+        if (av) return av.name;
+        if (lv && names.indexOf(lv) >= 0) return lv;
+        return names.length ? names[0] : null;
+    }
+    // Edit Group mode takes clicks on poses as membership edits, not as
+    // selections, so the keys pick nothing there.
+    function poseKeysBlocked() {
+        if (!interactionManager || !interactionManager.editGroupMode) return false;
+        setStatus('Finish editing the group first (Enter), or cancel it (Esc)', 'info');
+        return true;
+    }
+    function afterPosePick(entry, view, what) {
+        if (!entry) {
+            setStatus('No ' + what + ' in ' + view, 'info');
+            return;
+        }
+        drawAllOverlays(state.currentFrame);
+        updateInfoPanel();
+    }
+    for (var _pk = 1; _pk <= 9; _pk++) {
+        (function (n) {
+            setHandler('selectPose' + n, function () {
+                var view = poseKeyView();
+                if (!view || !state.session || poseKeysBlocked()) return;
+                afterPosePick(interactionManager.selectPoseByNumber(view, n), view, 'pose ' + n);
+            });
+        })(_pk);
+    }
+    setHandler('selectNextPose', function () {
+        var view = poseKeyView();
+        if (!view || !state.session || poseKeysBlocked()) return;
+        afterPosePick(interactionManager.selectNextPose(view), view, 'pose');
+    });
 
     // Single dispatcher for catalog-driven shortcuts. Runs before the structural
     // handlers below; if a catalog action matches it consumes the event.
@@ -2687,6 +2758,12 @@ export function setupUI() {
         refreshOutlinePanel();
     });
 
+    // The drag magnifier: turning it off hides one still showing.
+    var visDragMagnifierEl = document.getElementById('visDragMagnifier');
+    if (visDragMagnifierEl) visDragMagnifierEl.addEventListener('change', function () {
+        if (!visDragMagnifierEl.checked) hideDragMagnifiers();
+    });
+
     // Checkbox toggles. `visUnlinkedBadge` only changes what is PAINTED — it
     // cannot hide the instance a selection points at, so the deselect sweep below
     // is a no-op for it; it rides along purely for the redraw.
@@ -2780,7 +2857,7 @@ export function setupUI() {
         'visOutlineFill',
     ];
     var visCheckIds = ['visLegend', 'visUser', 'visPredicted', 'visReprojections', 'visErrors',
-        'visUnlinkedBadge', 'visSymmetryEdges', 'visOutlines',
+        'visUnlinkedBadge', 'visSymmetryEdges', 'visOutlines', 'visDragMagnifier',
         'vis3dLabelShow', 'vis3dSphereShow', 'vis3dPyramidShow',
         'vis3dNodeShow', 'vis3dEdgeShow'].concat(planeVisCheckIds);
     var visStyleIds = [
@@ -3885,14 +3962,18 @@ export function seekToLabeledFrame(direction) {
     }
 }
 
-// A frame far from this one, from a key (suggested frames): like the labeled-frame
-// jump, the timeline and seekbar move on the same keystroke; a video-less
-// project draws the frame statically.
-function jumpToFrame(target) {
-    if (!hasRealVideo() || !videoController) { navigateToFrame(target); return; }
-    if (timeline) timeline.setCurrentFrame(target);
-    updateSeekbarVisual(target);
-    videoController.scrubToFrame(target);
+// Previous / Next suggested frame lands on a frame far from this one: like the
+// labeled-frame jump, the timeline and seekbar move on the same keystroke; a
+// video-less project draws the frame statically. The Suggestions panel's Prev /
+// Next then go on from the focused view's row there.
+function jumpToSuggestedFrame(target) {
+    if (!hasRealVideo() || !videoController) navigateToFrame(target);
+    else {
+        if (timeline) timeline.setCurrentFrame(target);
+        updateSeekbarVisual(target);
+        videoController.scrubToFrame(target);
+    }
+    selectSuggestionOnScreen(target);
 }
 
 // ============================================

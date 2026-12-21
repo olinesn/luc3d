@@ -23,7 +23,7 @@ import { resetPlaneState } from '../import-export/plane-metadata.js';
 import { resetBehaviorState } from '../import-export/behavior-metadata.js';
 import { behaviorTimelineRows, onTimelineRangeSelect } from '../ui/behavior-timeline.js';
 import { createDemoSession } from '../demo-data.js';
-import { setupUI, setupMenus, updateSeekbar, onPlaybackStateChange, fitTimelineToData, toggleInfoPanel } from '../ui/ui-wiring.js';
+import { setupUI, setupMenus, updateSeekbar, onPlaybackStateChange, fitTimelineToData, toggleInfoPanel, setSoloView } from '../ui/ui-wiring.js';
 import { setupPanelRail } from '../ui/panel-rail.js';
 import { setupMemoryPanel } from '../ui/memory-panel.js';
 import { setupDemoEntry } from '../ui/demo-entry.js';
@@ -39,8 +39,9 @@ import {
     setupPlaneDefinition, planeInteractionCallbacks, syncPlanes3D, refreshPlanePanel,
 } from '../ui/plane-definition.js';
 import { setupSplitHandles } from '../ui/layout-controls.js';
-import { drawAllOverlays, setReprojErrorVisible, noteOverlayViewTransform } from '../ui/rendering.js';
-import { populateViewStrip, populateSessionStrip } from '../ui/sessions-panes.js';
+import { drawAllOverlays, setReprojErrorVisible, noteOverlayViewTransform, noteOverlayZoomChange } from '../ui/rendering.js';
+import { populateViewStrip, populateSessionStrip, activatePanelForView } from '../ui/sessions-panes.js';
+import { setupSuggestionsPanel } from '../ui/suggestions-panel.js';
 import {
     manualAssignState, getTotalUnlinkedCount, cleanupManualAssignment, startManualAssignment,
     editGroupState, cancelEditGroup, finishEditGroup, updateEditGroupToast,
@@ -51,6 +52,7 @@ import { Viewport3D } from '../ui/viewport3d.js';
 import { isViewport3DVisible, markViewport3DSkipped } from '../ui/panel-visibility.js';
 import { Timeline } from '../ui/timeline.js';
 import { InteractionManager } from '../ui/interaction.js';
+import { isApplePlatform } from '../ui/pose-copy.js';
 
 // ============================================
 // Logging
@@ -79,6 +81,7 @@ async function init() {
         setupUI();
         setupPanelRail({ toggleInfoPanel });
         setupMemoryPanel();
+        setupSuggestionsPanel({ seekToFrame: navigateToFrame, focusView: focusSuggestionView });
         setupSkeletonEditing();
         setupVideosTab();
         setupRecordingInfo();
@@ -107,7 +110,6 @@ async function init() {
 /**
  * Create a minimal video controller for empty state (no views loaded yet).
  */
-var _zoomRedrawTimer = null;
 function setupEmptyVideoController() {
     setVideoController(new VideoController(state, {
         updateSeekbar: updateSeekbar,
@@ -115,12 +117,9 @@ function setupEmptyVideoController() {
         isViewShown: isViewDocked,
         onPlaybackStateChange: onPlaybackStateChange,
         log: window.logMessage,
-        onZoomChange: function () {
-            clearTimeout(_zoomRedrawTimer);
-            _zoomRedrawTimer = setTimeout(function () {
-                drawAllOverlays(state.currentFrame);
-            }, 200);
-        },
+        // Redraws the views that zoomed before the next paint, so names keep
+        // their size through a wheel zoom (was a 200 ms debounce).
+        onZoomChange: noteOverlayZoomChange,
         onViewTransform: noteOverlayViewTransform,
     }));
 }
@@ -495,6 +494,35 @@ export function setupInteraction() {
             update3DViewport(state.currentFrame);
         },
 
+        // Ctrl+click (Cmd+click on a Mac) copied a pose (ui/pose-copy.js):
+        // a new user pose is new annotation, so the project is dirty, and its
+        // frame now holds a user pose (which keeps a lazy frame resident).
+        onPoseCopied: function (viewName, unlinked) {
+            markDirty();
+            recordUserPoints(viewName, unlinked.instance.toPointsArray());
+            if (timeline) timeline.setFrameModified(state.currentFrame, true);
+            updateTimelineForFrame(state.currentFrame);
+            updateInfoPanel();
+            setStatus('Copied pose in ' + viewName + ': drag to place it', 'success');
+        },
+
+        // Shift+click on a node or its name (pose/pose-done.js): every node of
+        // a user pose is now touched, saved as `complete`, so the project is
+        // dirty. Cmd/Ctrl+Z right after undoes it (`undoMarkPoseDone`).
+        onPoseMarkedDone: function (viewName, instance, info) {
+            if (info && info.changed) {
+                markDirty();
+                if (timeline) timeline.setFrameModified(state.currentFrame, true);
+                var undoKey = isApplePlatform() ? 'Cmd+Z' : 'Ctrl+Z';
+                setStatus('Marked ' + info.count.toLocaleString('en-US') + ' untouched node' +
+                    (info.count === 1 ? '' : 's') + ' done in ' + viewName + ' (' + undoKey + ' undoes it)', 'success');
+            } else if (info && info.reason === 'done') {
+                setStatus('Every node of this pose in ' + viewName + ' is already done');
+            } else {
+                setStatus('Shift+click marks a user pose done; this one in ' + viewName + ' is not a user pose');
+            }
+        },
+
         onUserInstanceCreated: function (viewName, points) {
             recordUserPoints(viewName, points);
             // Refresh timeline track bars so the new user instance is
@@ -546,6 +574,7 @@ export function setupInteraction() {
                 var srcTrackIdx = group.getInstance(viewName) ? group.getInstance(viewName).trackIdx : identityId;
                 var newInst = new Instance(clonedPoints, srcTrackIdx, 'user', 1.0);
                 newInst.modified = true;
+                newInst.markAllUntouched();    // copied from a reprojection: nothing touched yet
                 existingGroup.addInstance(viewName, newInst);
                 if (fg) fg.addInstance(viewName, newInst);
                 recordUserPoints(viewName, clonedPoints);
@@ -565,6 +594,7 @@ export function setupInteraction() {
                             inst.trackIdx, 'user', 1.0
                         );
                         userClone.modified = true;
+                        userClone.markAllUntouched();
                         recordUserPoints(camName, userClone.toPointsArray());
                         var ul = state.session.addUnlinkedInstance(frameIdx, camName, userClone);
                         unlinkedList.push(ul);
@@ -576,6 +606,7 @@ export function setupInteraction() {
                     var clickTrackIdx = reprojInst.trackIdx != null ? reprojInst.trackIdx : identityId;
                     var newInst = new Instance(clonedPoints, clickTrackIdx, 'user', 1.0);
                     newInst.modified = true;
+                    newInst.markAllUntouched();
                     recordUserPoints(viewName, clonedPoints);
                     var ul = state.session.addUnlinkedInstance(frameIdx, viewName, newInst);
                     unlinkedList.push(ul);
@@ -656,7 +687,7 @@ export function setupInteraction() {
                     return null;
                 }));
                 if (nulled.size > 0) inst.nulledNodes = nulled;
-                inst.type = 'user';
+                inst.becomeUser();
                 inst.modified = true;
                 recordUserPoints(camName, inst.toPointsArray());
             }
@@ -807,7 +838,7 @@ export function setupInteraction() {
             var srcMixed = (hasUser && hasPred) ||
                 !!(editGroupState && editGroupState.wasMixed);
             if (srcMixed && inst.type === 'predicted') {
-                inst.type = 'user';
+                inst.becomeUser();
                 inst.modified = true;
             }
 
@@ -1052,6 +1083,17 @@ export function update3DViewport(frameIdx) {
         }
     }
     viewport3d.setFrame(groups);
+}
+
+/**
+ * Make `viewName` the focused view for the Suggestions panel: the solo view in
+ * single-view mode, else its pane is activated (which sets
+ * `lastInteractedView`); a view with no pane is just made the focused one.
+ */
+function focusSuggestionView(viewName) {
+    if (setSoloView(viewName)) return;
+    if (activatePanelForView(viewName)) return;
+    if (interactionManager) interactionManager.lastInteractedView = viewName;
 }
 
 /**
