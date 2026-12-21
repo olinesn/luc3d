@@ -473,7 +473,7 @@ export function buildSlpExportData(session, views, videoFiles) {
                         x: hasPt ? inst.getX(n) : NaN,
                         y: hasPt ? inst.getY(n) : NaN,
                         visible: hasPt && !inst.isOccluded(n),
-                        complete: hasPt,
+                        complete: hasPt && !untouched(inst, n),
                     };
                     if (isUser) {
                         points.push(entry);
@@ -736,6 +736,20 @@ export function downloadBytes(bytes, filename, mime) {
  * @param {string} tomlContent - TOML string
  * @param {string} filename - Target filename
  */
+/**
+ * Download `text` as `filename` (a campy cage's JSON beside a downloaded
+ * calibration). Same mechanism as `downloadTOML`.
+ */
+export function downloadText(text, filename, type) {
+    const blob = new Blob([text], { type: type || 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
 export function downloadTOML(tomlContent, filename) {
     const blob = new Blob([tomlContent], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -914,7 +928,7 @@ export function buildPerCameraSlpJson(session, cameraName, reprojAsUser, videoFi
                     x: hasPt ? inst.getX(n) : null,
                     y: hasPt ? inst.getY(n) : null,
                     visible: hasPt && !inst.isOccluded(n),
-                    complete: hasPt,
+                    complete: hasPt && !untouched(inst, n),
                 };
                 if (isUser) {
                     points.push(entry);
@@ -1356,6 +1370,14 @@ export function buildSlpLabels(session, cameraName, reprojAsUser, videoFileInfo,
  *   (`Instance.pointScore`); the lazy writer passes one that reads the store.
  * @returns {Array} Point array
  */
+/**
+ * Is node `k` of `inst` one the user has not touched (`Instance.isUntouched`)?
+ * A save writes it `complete = 0`, as SLEAP 1.6.5 does.
+ */
+function untouched(inst, k) {
+    return typeof inst.isUntouched === 'function' && inst.isUntouched(k);
+}
+
 export function _buildSioPoints(inst, numNodes, perPointScore, nodeOrder, nodeScore) {
     // nodeOrder: optional. When set, nodeOrder[canonicalIdx] = this instance's
     // local point index, so points stored in a session's own skeleton node
@@ -1396,10 +1418,10 @@ export function _buildSioPoints(inst, numNodes, perPointScore, nodeOrder, nodeSc
             // positioned and flagged occluded. Writing NaN here (the old
             // behavior) discarded the position, so an occluded node reloaded as
             // null and vanished from the skeleton (SLP round-trip occlusion loss).
-            entry = { xy: [inst.getX(src), inst.getY(src)], visible: false, complete: true };
+            entry = { xy: [inst.getX(src), inst.getY(src)], visible: false, complete: !untouched(inst, src) };
         } else {
             var occ = inst.isOccluded(src);
-            entry = { xy: [inst.getX(src), inst.getY(src)], visible: !occ, complete: true };
+            entry = { xy: [inst.getX(src), inst.getY(src)], visible: !occ, complete: !untouched(inst, src) };
         }
         if (perPointScore != null) {
             var own = (nodeScore && src != null) ? nodeScore(src) : NaN;

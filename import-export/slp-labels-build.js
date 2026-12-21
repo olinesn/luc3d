@@ -29,6 +29,7 @@ import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js';
 import { outsideFramesForSave, unopenedSessionsForEagerSave } from './outside-frames.js';
 import { instancePlacesForSave, withUnopenedSessions } from './unopened-sessions.js';
 import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js';
+import { imageListOf, imageListSioVideo } from './image-list-video.js';
 
 /** Keypoints per pooled column chunk in `makePooledSioInstances`. */
 var SIO_POOL_CHUNK_POINTS = 65536;
@@ -53,7 +54,8 @@ var SIO_POOL_CHUNK_POINTS = 65536;
  *
  * The VALUES are exactly `_buildSioPoints`' followed by `Instance._ingest`, so
  * the written file is unchanged: a missing node is NaN/invisible/incomplete, a
- * nulled one keeps its position and is invisible but complete, and a
+ * nulled one keeps its position and is invisible but complete, a node the user
+ * has not touched is not complete (`Instance.isUntouched`), and a
  * prediction's node carries its own score, else the instance score (1 when it
  * has none). A user instance has no score column, as before.
  *
@@ -114,6 +116,7 @@ export function makePooledSioInstances(SIO, skeleton, numNodes) {
         var nulled = inst.nulledNodes || null;
         var perPointScore = inst.score != null ? inst.score : 1.0;
         var ownScores = typeof inst.pointScore === 'function';
+        var anyUntouched = typeof inst.anyUntouched === 'function' && inst.anyUntouched();
         for (var n = 0; n < numNodes; n++) {
             var p = off + n, j = p << 1;
             if (!inst.hasPoint(n)) {
@@ -121,7 +124,8 @@ export function makePooledSioInstances(SIO, skeleton, numNodes) {
             } else {
                 xy[j] = inst.getX(n); xy[j + 1] = inst.getY(n);
                 vis[p] = (nulled && nulled.has(n)) || inst.isOccluded(n) ? 0 : 1;
-                comp[p] = 1;
+                // 0 for a node the user has not touched (`Instance.isUntouched`).
+                comp[p] = anyUntouched && inst.isUntouched(n) ? 0 : 1;
             }
             if (sc) {
                 var own = ownScores ? inst.pointScore(n) : NaN;
@@ -231,7 +235,13 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outs
             fc = fc || Number(fileShape[0]) || Number(fileVideo.fileFrames) || 0;
             vh = vh || Number(fileShape[1]) || 0;
             vw = vw || Number(fileShape[2]) || 0;
-            if (!videoPath && typeof fileVideo.filename === 'string') videoPath = fileVideo.filename;
+            if (!videoPath && typeof fileVideo.filename === 'string' && !imageListOf(fileVideo)) videoPath = fileVideo.filename;
+        }
+        // A list of separate images (SLEAP's ImageVideo), which LUC3D does not open: the
+        // same list, so SLEAP still finds every image, not its first image as one video.
+        if (!videoPath && imageListOf(fileVideo)) {
+            sioVideos.push(imageListSioVideo(SIO, fileVideo, [fc, vh, vw, channels]));
+            return;
         }
         if (!videoPath) videoPath = cam.name + '.mp4';
         var video = new SIO.Video({

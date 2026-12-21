@@ -291,21 +291,28 @@ export async function pickImageDevice() {
              why: !gpu ? 'this browser has no WebGPU' : !a ? 'WebGPU found no GPU' : 'WebGPU offers only a software adapter' };
 }
 
-/** Most CPU model workers (each holds its own ~600 MB model + runtime). */
-export const CPU_MODEL_MAX_WORKERS = 4;
+/**
+ * Most CPU model workers (each holds its own ~600 MB model + runtime): one per
+ * 2 GB of the most memory Chrome reports (`navigator.deviceMemory` tops out at 32).
+ */
+export const CPU_MODEL_MAX_WORKERS = 16;
+/** Most CPU model workers when the browser does not say how much memory it has (Firefox, Safari). */
+export const CPU_MODEL_WORKERS_MEMORY_UNKNOWN = 4;
 
 /**
  * How many CPU model workers to run. One model per worker, because WebAssembly
  * gets ONE thread without cross-origin isolation (which GitHub Pages cannot
  * turn on). Measured on a 12-core M2 Pro: 1 -> 2.8, 2 -> 5.1, 4 -> 9.7, 6 -> 13.8,
- * 8 -> 14.6 crops/s, at ~600 MB each. So half the cores beyond two (decoding and
- * cropping need the rest), at most one per 2 GB the browser reports
- * (`navigator.deviceMemory`, which Chrome caps at 8), at most
- * CPU_MODEL_MAX_WORKERS, and at least one.
+ * 8 -> 14.6 crops/s; on a 32-thread GMKtec EVO-X2 (Linux) still rising at 12
+ * (4 -> 13, 8 -> 25, 12 -> 35 crops/s), at ~600 MB each. So half the cores beyond
+ * two (decoding and cropping need the rest), at most one per 2 GB the browser
+ * reports (`navigator.deviceMemory`: Chrome 153-159 report up to 32, older
+ * Chrome up to 8), at most CPU_MODEL_MAX_WORKERS, and at least one. A browser
+ * that reports no memory gets at most CPU_MODEL_WORKERS_MEMORY_UNKNOWN.
  */
 export function cpuModelWorkerCount(cores, memoryGB) {
     let k = Math.floor(((cores > 0 ? cores : 4) - 2) / 2);
-    if (memoryGB > 0) k = Math.min(k, Math.floor(memoryGB / 2));
+    k = memoryGB > 0 ? Math.min(k, Math.floor(memoryGB / 2)) : Math.min(k, CPU_MODEL_WORKERS_MEMORY_UNKNOWN);
     return Math.max(1, Math.min(CPU_MODEL_MAX_WORKERS, k));
 }
 
@@ -599,6 +606,19 @@ export function frameCropGeometry(session, frame, items, cams, atFrames, sk) {
     } finally {
         hydrated.forEach(function (f) { releaseFrameMembers2d(session, f); });
     }
+}
+
+/**
+ * Whether every source pixel `cutCrop` reads for crop `g` lies inside a w x h frame:
+ * the crop's rotated square mapped back to the frame (half-side CROP/2/scale),
+ * plus a margin for the resampling filter (4 px + 8 crop px, generous). The crop
+ * workers cut such a crop from a copy of the frame; one reaching past the border
+ * they cut from the frame itself (ui/image-crop-worker.js).
+ */
+export function cropInsideFrame(g, w, h) {
+    if (!g || !(g.scale > 0)) return false;
+    const r = (CROP / 2 / g.scale) * (Math.abs(Math.cos(g.angle)) + Math.abs(Math.sin(g.angle))) + 4 + 8 / g.scale;
+    return g.cx - r >= 0 && g.cy - r >= 0 && g.cx + r <= w && g.cy + r <= h;
 }
 
 /**
