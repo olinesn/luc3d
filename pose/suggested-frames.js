@@ -3,10 +3,12 @@
  * order, and where a step through them lands (Navigation ▸ Previous / Next suggested
  * frame, `ui/suggested-frame-nav.js`).
  *
- * A file lists its suggestions in its own order: SLEAP's "frames to label next",
+ * A session's suggestions (`Session.suggestions`, `pose/suggestions.js`: one per
+ * camera view and frame) keep the file's order: SLEAP's "frames to label next",
  * often ranked (a scan's worst frame first, each frame once per camera). Stepping
  * follows that order, not frame order, so the first Next lands on the file's first
- * suggestion.
+ * suggestion. Unlike the Suggestions panel's Prev / Next, which walk each camera
+ * view's rows in turn, a frame is one stop however many views suggest it.
  *
  * Import-free and DOM-free (`tests/test-suggested-frames.mjs`).
  */
@@ -15,8 +17,8 @@
  * The frames suggested on any of `cameraNames`, each once, where it first appears.
  *
  * @param {Array<{camera: (string|null), frameIdx: number}>} rows  in the file's order
- *   (`suggestedFrameRows`, `import-export/kept-suggestions.js`); `camera` null for a
- *   suggestion on a video no camera of the session reads
+ *   (`Session.suggestions`); `camera` null for a suggestion on a video no camera of
+ *   the session reads
  * @param {Iterable<string>} cameraNames  the session's cameras
  * @returns {number[]} 0-based frame indices
  */

@@ -528,13 +528,17 @@ group('Image check — which device runs the model, and its load (ui/image-embed
     const tc = E.formatEmbedTiming(Object.assign(E.summarizeEmbedTiming({ frames: 10, crops: 100, batches: 5, t0: 0, t1: 10000, decodeMs: 0, cropMs: 0, queueMs: 0, runMs: 9000, readMs: 0, maxBatch: 20 }, 'cpu', 'fp32'), { workers: 4 }));
     ok(/^10 crops\/s over 10 s · model busy 90% /.test(tc) && / · CPU \(4 workers\) fp32$/.test(tc), 'CPU run summary: "model busy", not "GPU busy", and the workers ("' + tc + '")');
 
-    // how many CPU workers: half the cores beyond two, one per 2 GB, 1..4
-    eq(E.cpuModelWorkerCount(12, 8), 4, '12 cores, 8 GB → 4 (the cap)');
+    // how many CPU workers: half the cores beyond two, one per 2 GB, 1..16 (1..4 with memory unknown)
+    eq(E.cpuModelWorkerCount(12, 8), 4, '12 cores, 8 GB → 4 (memory)');
     eq(E.cpuModelWorkerCount(8, 8), 3, '8 cores → 3');
     eq(E.cpuModelWorkerCount(16, 4), 2, '4 GB → 2');
     eq(E.cpuModelWorkerCount(4, 8), 1, '4 cores → 1');
     eq(E.cpuModelWorkerCount(2, 0.5), 1, 'never fewer than 1');
-    eq(E.cpuModelWorkerCount(32, undefined), 4, 'memory unknown (not Chrome) → cores and the cap decide');
+    eq(E.cpuModelWorkerCount(32, 32), 15, '32 threads, 32 GB (Chrome on a GMKtec EVO-X2) → 15, past the old cap of 4');
+    eq(E.cpuModelWorkerCount(12, 32), 5, '12 cores, 32 GB (Chrome on a Jetson AGX Orin, an M2 Pro) → 5');
+    eq(E.cpuModelWorkerCount(64, 32), 16, '64 threads → 16 (the cap: 32 GB, Chrome\'s top report, / 2)');
+    eq(E.cpuModelWorkerCount(32, 16), 8, '16 GB → 8');
+    eq(E.cpuModelWorkerCount(32, undefined), 4, 'memory unknown (Firefox, Safari) → at most 4, as before');
     eq(E.cpuModelWorkerCount(undefined, undefined), 1, 'cores unknown → as if 4');
 
     // the dialog's sample crop: a model input back to the grey pixels the model sees
@@ -950,6 +954,37 @@ group('Keyframe sampling plan — samples move to keyframes only when keyframes 
     const r = SC.planKeyframeSamples([0, 32, 40, 64, 96], kf(30, 200));
     eq(r.decode.join(','), '0,30,40,60,90', 'no keyframe used twice: 40 keeps its frame rather than share 30');
     eq(r.snapped, 4, '…and the other four move');
+}
+
+group('Image check — the per-camera fit off the page (o.fitViews) gives the same result, bit for bit');
+{
+    // What pose/image-fit-pool.js does with a worker per camera, without the workers: each view is
+    // structured-cloned (as postMessage copies it) and fitted by fitFeatureView with the numbers-only
+    // options a worker receives. Weighted (backgroundHz below imageHz: backgroundWeights) and not.
+    const offPage = (seen) => async (views, ctx, onFitted) => views.map((v, i) => {
+        const m = structuredClone({ view: v, stretchOf: ctx.stretchOf, o: SC.sizeScoreOptions(ctx.o) });
+        seen.push({ n: v.rows.length, D: v.D, weighted: !!v.weights });
+        const f = SC.fitFeatureView(m.view, ctx.K, ctx.every, ctx.unitRows, m.stretchOf, m.o);
+        if (onFitted) onFitted(i + 1, views.length, 0);
+        return f;
+    });
+    const sameScores = (a, b) => a.encounters.length === b.encounters.length &&
+        a.encounters.every((e, i) => Object.is(e.score, b.encounters[i].score) && e.flagged === b.encounters[i].flagged && e.frame === b.encounters[i].frame);
+    for (const extra of [{}, { backgroundHz: 0.25 }]) {
+        const label = extra.backgroundHz ? 'weighted samples' : 'default sampling';
+        const { session } = buildSession(16, 60, [1, 1, 1]);
+        const inline = await SC.checkImageSwitches(session, Object.assign({ fps: 60, getEmbeddings: syntheticEmbedder() }, extra));
+        const seen = [], stages = [];
+        const off = await SC.checkImageSwitches(session, Object.assign({ fps: 60, getEmbeddings: syntheticEmbedder(), fitViews: offPage(seen),
+            onProgress: async (stage, d, t) => { if (stage === 'fit') stages.push(d + '/' + t); } }, extra));
+        const none = await SC.checkImageSwitches(session, Object.assign({ fps: 60, getEmbeddings: syntheticEmbedder(), fitViews: async () => null }, extra));
+        ok(inline.ok && off.ok && none.ok && inline.flags.length > 0, `${label}: all three ran, the swap is flagged (${inline.flags.length} flags)`);
+        ok(seen.length === 4 && seen.every(v => v.D === 64 && v.n > 100), `${label}: fitViews got the 4 cameras' features (${seen.map(v => v.n).join(', ')} rows of ${seen[0] && seen[0].D})`);
+        if (extra.backgroundHz) ok(seen.every(v => v.weighted), `${label}: …with their sample weights`);
+        ok(sameScores(inline, off), `${label}: every contact's score off the page is bit-identical to the fit here (${inline.encounters.length} contacts)`);
+        ok(sameScores(inline, none), `${label}: fitViews answering null fits here, the same`);
+        ok(stages[0] === '0/4' && stages[stages.length - 1] === '4/4', `${label}: fit progress before and after (${stages.join(' ')})`);
+    }
 }
 
 console.log(`\n${failed === 0 ? '✓ PASS' : '✗ FAIL'} — ${passed} passed, ${failed} failed`);

@@ -7,21 +7,22 @@ import {
     Skeleton, Camera, Session,
 } from '../pose/pose-data.js';
 import { getInstanceGroupsForFrame } from '../pose/triangulation.js';
+import { rotationVectorOf } from '../pose/origin-frame.js';
 import { REPROJECTION_COLOR, NULL_ID_COLOR, getTrackColor, getGroupColor } from './overlays.js';
 import { drawAllOverlays, updateFrameCounters } from './rendering.js';
 import { isInteractiveClickTarget } from './interaction.js';
 import { persistSectionState } from './section-state.js';
 import { refreshBehaviorPanel } from './behavior-panel.js';
 import { refreshBehaviorStrip } from './behavior-strip.js';
-import { refreshSuggestedFrameMarks } from './suggested-frame-nav.js';
 import { renderRecordingInfo } from './recording-info.js';
 import { buildLazySelect } from './lazy-select.js';
 import { confirmSkeletonEdit, isSkeletonEditWarningSuppressed,
          setSkeletonEditWarningSuppressed } from './skeleton-edit-warning.js';
 import { refreshIdSwitchPanel } from './id-switch-modal.js';
+import { refreshSuggestedFrameMarks } from './suggested-frame-nav.js';
 import { refreshOutlinePanel } from './outline-flags-panel.js';
 import { isInfoPanelVisible, markInfoPanelStale } from './panel-visibility.js';
-import { createVideoTableCounter } from './video-table-counts.js';
+import { createVideoTableCounter, compactCount } from './video-table-counts.js';
 import { state, timeline, interactionManager, rememberSkeleton, buildRememberedSkeleton,
          setProjectSkeleton, getProjectSkeleton } from './app-state.js';
 import { setStatus, markDirty } from '../import-export/save-load.js';
@@ -385,6 +386,8 @@ export function populateVideosTable() {
     const countCells = [];
 
     videoList.forEach(function (vf, i) {
+        // Five columns fit the 300px panel: path and resolution are in the
+        // detail (`showVideoFileDetail`), counts compact with exact titles.
         const tr = document.createElement('tr');
         tr.addEventListener('click', function () {
             tbody.querySelectorAll('tr').forEach(function (r) { r.classList.remove('selected'); });
@@ -394,25 +397,15 @@ export function populateVideosTable() {
             showVideoFileDetail(vf);
         });
 
-        // Name
         const tdName = document.createElement('td');
+        tdName.className = 'video-name';
         tdName.textContent = vf.name;
+        tdName.title = vf.videoPath ? vf.name + '\n' + vf.videoPath : vf.name;
 
-        // Path
-        const tdPath = document.createElement('td');
-        tdPath.textContent = vf.videoPath || '';
-        tdPath.style.cssText = 'font-size:10px;color:var(--text-muted);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-        tdPath.title = vf.videoPath || '';
-
-        // Frames
+        const nFrames = vf.frameCount || (vf.decoder ? vf.decoder.samples.length : 0);
         const tdFrames = document.createElement('td');
         tdFrames.className = 'mono';
-        tdFrames.textContent = vf.frameCount || (vf.decoder ? vf.decoder.samples.length : '-');
-
-        // Size
-        const tdSize = document.createElement('td');
-        tdSize.className = 'mono';
-        tdSize.textContent = vf.videoWidth + 'x' + vf.videoHeight;
+        setCountCell(tdFrames, nFrames || null);
 
         // Counts by camera name (assignedCamera or name), filled in by
         // `countVideosInSlices`: '…' while it counts, empty while the section
@@ -432,9 +425,7 @@ export function populateVideosTable() {
         countCells.push({ camName: vf.assignedCamera || vf.name, tdLabeled, tdGroups, tdScore });
 
         tr.appendChild(tdName);
-        tr.appendChild(tdPath);
         tr.appendChild(tdFrames);
-        tr.appendChild(tdSize);
         tr.appendChild(tdLabeled);
         tr.appendChild(tdGroups);
         tr.appendChild(tdScore);
@@ -442,6 +433,13 @@ export function populateVideosTable() {
     });
 
     if (showCounts) countVideosInSlices(job, state.session, countCells);
+}
+
+/** A Videos-table count cell: compact text, the exact count as its title. */
+function setCountCell(td, n) {
+    if (n === null || n === undefined) { td.textContent = '-'; td.title = ''; return; }
+    td.textContent = compactCount(n);
+    td.title = n.toLocaleString('en-US');
 }
 
 /**
@@ -459,8 +457,8 @@ function countVideosInSlices(job, session, cells) {
         const counts = counter.result();
         for (const cell of cells) {
             const c = counts.get(cell.camName) || NO_VIDEO_COUNTS;
-            cell.tdLabeled.textContent = c.labeled;
-            cell.tdGroups.textContent = c.groups;
+            setCountCell(cell.tdLabeled, c.labeled);
+            setCountCell(cell.tdGroups, c.groups);
             cell.tdScore.textContent = c.scoreCount > 0 ? (c.scoreSum / c.scoreCount).toFixed(2) : '-';
         }
     };
@@ -490,13 +488,15 @@ export function showVideoFileDetail(vf) {
 
     const rows = [
         ['Name', vf.name],
+        ['Path', vf.videoPath || '-'],
         ['Resolution', vf.videoWidth + ' x ' + vf.videoHeight + ' px'],
-        ['Frames', vf.frameCount || '-'],
+        ['Frames', vf.frameCount ? vf.frameCount.toLocaleString('en-US') : '-'],
         ['Assigned Camera', vf.assignedCamera || 'Unassigned'],
         ['Has View', state.views.some(function (v) { return v.name === camName; }) ? 'Yes' : 'No'],
-        ['Labeled frames', labeledFrames],
-        ['Instances', totalInstances + ' (user: ' + userCount + ', pred: ' + predictedCount + ')'],
-        ['Unlinked', unlinkedCount],
+        ['Labeled frames', labeledFrames.toLocaleString('en-US')],
+        ['Instances', totalInstances.toLocaleString('en-US') + ' (user: ' + userCount.toLocaleString('en-US')
+            + ', pred: ' + predictedCount.toLocaleString('en-US') + ')'],
+        ['Unlinked', unlinkedCount.toLocaleString('en-US')],
         ['Mean score', scoreN > 0 ? (scoreSum / scoreN).toFixed(3) : '-'],
     ];
     rows.forEach(function (row) {
@@ -509,6 +509,9 @@ export function showVideoFileDetail(vf) {
         value.className = 'value';
         value.style.fontSize = '11px';
         value.textContent = row[1];
+        // A path has no spaces to wrap at; break it anywhere so it stays
+        // inside the panel (`.video-path-value`).
+        if (row[0] === 'Path') { r.classList.add('video-path-row'); value.classList.add('video-path-value'); }
         r.appendChild(label);
         r.appendChild(value);
         div.appendChild(r);
@@ -569,7 +572,7 @@ export function showCameraDetail(cam) {
         ['Focal (fx, fy)', cam.matrix[0][0].toFixed(1) + ', ' + cam.matrix[1][1].toFixed(1)],
         ['Principal pt', cam.matrix[0][2].toFixed(1) + ', ' + cam.matrix[1][2].toFixed(1)],
         ['Distortion', cam.dist.map(function (d) { return d.toFixed(3); }).join(', ')],
-        ['Rotation (rvec)', cam.rvec.map(function (r) { return r.toFixed(3); }).join(', ')],
+        ['Rotation (rvec)', rotationVectorOf(cam.rvec).flat().map(function (r) { return r.toFixed(3); }).join(', ')],
         ['Translation', cam.tvec.map(function (t) { return t.toFixed(1); }).join(', ')],
         ['World position', pos.map(function (p) { return p.toFixed(1); }).join(', ')],
     ];
@@ -1103,7 +1106,9 @@ export function updateInfoPanel() {
     // The bouts strip over the seekbar is not part of the panel, so it refreshes
     // before the collapsed-panel return: nothing else tells it of a load or a closed project.
     refreshBehaviorStrip();
-    // So are the suggested frames' ticks on the seekbar (cheap when unchanged).
+    // The suggested frames' ticks on the seekbar are not part of the panel, so they
+    // refresh before the collapsed-panel return: nothing else tells them of a load, a
+    // session switch or a closed project (a no-op when they are the ones shown).
     refreshSuggestedFrameMarks();
     // Collapsed panel: skip the whole rebuild. This is not a cheap refresh —
     // `populateVideosTable` walks every frame and group member (while the
@@ -2283,7 +2288,7 @@ export function updateFrameInfo(frameIdx, instanceGroups) {
                         } else {
                             // "(none)": a trackless row's identity lives on the
                             // instance (luc3d #201); a tracked row's in the map.
-                            if (inst.trackIdx == null) inst.identityId = null;
+                            if (inst.trackIdx == null) { inst.identityId = null; state.session.noteHandIdentityChange(); }
                             else state.session.clearTrackIdentity(inst.trackIdx, camNameForId);
                             markDirty();
                         }

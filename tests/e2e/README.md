@@ -79,6 +79,11 @@ ffmpeg and the offline packages installed. Each shard's summary is on the run's
 page, each failure is an annotation on its file, and a failed shard's logs
 (with the traced rerun) are a run artifact for a week.
 
+What a shard downloads (the jsdelivr libraries, the image model, the demo
+project) is kept between runs in the Actions cache, under `luc3d-e2e-<shard>-…`:
+the first green run after a version change saves it, later ones start with it.
+A step that says "Cache not found" on every run is keeping nothing.
+
 The shards are split by `timings.json` (committed), so every machine computes
 the same split. After adding a slow file, refresh it:
 `node tests/run-e2e-tests.mjs --write-timings`. A stale entry only costs
@@ -110,7 +115,9 @@ const browser = await launchBrowser();         // chromium.launch(), plus the CD
   `<tmp>/luc3d-e2e-cache`; `LUC3D_E2E_CDN_CACHE=0` turns it off). A versioned
   URL is reused as is; the model's `resolve/main/…` files are reused only while
   their ETag is unchanged. A test's own `route()` still runs first, so tests
-  that cut the network (`image-check-offline.mjs`) still do.
+  that cut the network (`image-check-offline.mjs`) still do. Such a route lets a
+  request through with `route.fallback()`: `continue()` goes past the cache to
+  the live CDN, and the test then fails whenever the CDN does.
 - A test that cannot run here (no Brave, no network) prints a line starting
   with `SKIP` and exits 0.
 - `offline-server.mjs` is the one file that still starts a Python server:
@@ -276,3 +283,9 @@ const browser = await launchBrowser();         // chromium.launch(), plus the CD
   each fix on its own was undone to see this test notice.
 - **`_real-embedded-save.mjs`** (not part of the suite: needs a real package) — saves it over
   itself twice, in a profile on disk, and reports time and the browser's memory.
+- **`_bench-image-stages.mjs`** (not part of the suite: needs a real per-camera session
+  folder and a headed Chrome, so run it under the browser lock) — where the time goes in one
+  image ID-switch check, stage by stage (model load, keyframe index, crop plan, embedding,
+  fit and score, the dialog after), with how busy the decoders, crop workers' read token
+  and model were, and the decode, crop and model ceilings alone. `REPO=<other copy>` A/Bs
+  another build of the app; `_bench-image-stages.aggregate.mjs` prints the tables.

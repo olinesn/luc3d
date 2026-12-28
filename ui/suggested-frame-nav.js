@@ -1,41 +1,48 @@
 // ui/suggested-frame-nav.js — Previous / Next suggested frame (Opt+Shift+← / →,
 // `prevSuggestedFrame` / `nextSuggestedFrame` in ACTION_CATALOG, ui/settings.js):
-// steps through the frames a `.slp`'s suggestions name, in the file's order, and
-// keeps their faint ticks on the seekbar (ui/seekbar-markers.js).
+// steps through the frames the session's suggestions name, in the file's order,
+// and keeps their faint ticks on the seekbar (ui/seekbar-markers.js).
 //
-// A frame is suggested when any camera of the active session has a suggestion on
-// it. The rows come from import-export/kept-suggestions.js (`suggestedFrameRows`,
-// eager and lazy sessions alike); their order and the step rule are
-// pose/suggested-frames.js. The status line says "Suggestion k of n".
+// The Suggestions panel's Prev / Next (`,` / `.`, ui/suggestions-panel.js) walk
+// its rows: each camera view's in turn, the focused view first. These keys walk
+// FRAMES: a frame is suggested when any camera of the active session has a
+// suggestion on it, and is one stop however many views suggest it, in the order
+// the list holds them (a ranked relabel file: rank 1, then rank 2, ...). That is
+// the order to label a multi-camera project in, every view of a frame at once.
+// The list is `Session.suggestions` (pose/suggestions.js); its order and the step
+// rule are pose/suggested-frames.js. The status line says "Suggestion k of n".
 //
-// Nothing here is saved: the suggestion last stepped to is remembered per session,
-// in memory only, so a step from a frame next to it carries on from it.
+// Nothing here is saved: the suggestion last stepped to is remembered per
+// session, in memory only, so a step from a frame next to it carries on from it.
 
 import { state } from './app-state.js';
 import { setStatus } from '../import-export/save-load.js';
-import { suggestedFrameRows } from '../import-export/kept-suggestions.js';
 import { suggestedFrameOrder, stepSuggestedFrame } from '../pose/suggested-frames.js';
 import { formatFrameNumber } from './frame-readout.js';
 import { setSeekbarSuggestedFrames } from './seekbar-markers.js';
+import { isPlaneModeActive } from './plane-definition.js';
 
 var _lastStepped = new WeakMap();   // Session -> the suggested frame last stepped to
 
-/** The session's suggested frames, 0-based, in the file's order, each once. */
+/** The session's suggested frames, 0-based, in the list's order, each once. */
 export function suggestedFramesOf(session) {
     if (!session || !session.cameras) return [];
-    return suggestedFrameOrder(suggestedFrameRows(session), session.cameras.map(function (c) { return c.name; }));
+    return suggestedFrameOrder(session.suggestions || [], session.cameras.map(function (c) { return c.name; }));
 }
 
 /**
  * Step to the previous (-1) or next (+1) suggested frame of the active session.
  *
  * @param {number} direction
- * @param {function(number)} goTo  shows a frame (ui/ui-wiring.js `jumpToFrame`)
+ * @param {function(number)} goTo  shows a frame, and has the Suggestions panel go on from it
+ *   (ui/ui-wiring.js `jumpToSuggestedFrame`)
  * @returns {{index: number, frame: number}|null} where it went, or null if it did not move
  */
 export function stepToSuggestedFrame(direction, goTo) {
     var session = state.session;
     if (!session) return null;
+    // Define Planes freezes the views (as the panel's Prev / Next).
+    if (isPlaneModeActive()) return null;
     var frames = suggestedFramesOf(session);
     var step = stepSuggestedFrame(frames, state.currentFrame, direction, _lastStepped.get(session));
     if (!step) {
@@ -65,7 +72,12 @@ export function stepToSuggestedFrame(direction, goTo) {
     return step;
 }
 
-/** Tick the active session's suggested frames on the seekbar (a no-op when they are the ones shown). */
+/**
+ * Tick the active session's suggested frames on the seekbar. A no-op when they
+ * are the ones shown. Called on a load, a session switch or a closed project
+ * (`updateInfoPanel`) and on every edit of the list (the panel's `setSuggestions`),
+ * never per repaint.
+ */
 export function refreshSuggestedFrameMarks() {
     setSeekbarSuggestedFrames(suggestedFramesOf(state.session), state.totalFrames);
 }

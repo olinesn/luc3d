@@ -43,6 +43,7 @@ import {
     fitCanvasesToCells,
     updateTotalFrames,
 } from '../loading/session-loader.js';
+import { withOutOfStep } from '../loading/frame-alignment.js';
 import { OnDemandVideoDecoder, ZOOM_PRESET_PERCENTS, zoomRatioLabel, closeEmbeddedFrames } from '../loading/video.js';
 import { setStatus, showLoading, hideLoading, markDirty } from '../import-export/save-load.js';
 import { moveKeptSuggestions } from '../import-export/kept-suggestions.js';
@@ -73,6 +74,7 @@ import { wireMenuReturn } from './toolbar-menu-keys.js';
 // Pass 3i-3: setup3DViewport moved to pose/initialization.js.
 import { setup3DViewport } from '../pose/initialization.js';
 import { getLoadingProgressModal } from './loading-progress-modal.js';
+import { refreshSuggestionsPanel } from './suggestions-panel.js';
 
 // ============================================
 // Dockview Pane Manager
@@ -366,6 +368,8 @@ const _paneManagerImpl = {
                 viewport3d.highlightCamera(activeViewName);
                 viewport3d.selectedCamera = activeViewName;
             }
+            // The Suggestions panel's "current video" follows the focused pane.
+            refreshSuggestionsPanel();
         });
 
         // Track panel removal
@@ -2271,7 +2275,10 @@ export async function switchSession(newIdx) {
         if (timeline && typeof timeline.resize === 'function') timeline.resize();
     }
 
-    setStatus('Switched to ' + newSession.name, 'info');
+    var switched = { message: 'Switched to ' + newSession.name, kind: 'info' };
+    // Views whose frame numbers do not match say so each time the session is opened.
+    try { switched = withOutOfStep(switched.message, switched.kind, newSession); } catch (e) { /* non-fatal in tests */ }
+    setStatus(switched.message, switched.kind);
 }
 
 function updateViewStripThumbnail(view, thumbCanvas) {
