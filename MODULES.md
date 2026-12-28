@@ -674,9 +674,18 @@ inverse is `p_old = Rᵀ · p_new + origin`.
   same two clicks always give the same rotation. `xHint` is the hook for a
   meaningful X (a plane edge, say). Returns null on non-finite input or a
   zero-length Z rather than inventing a frame.
-- `rotationMatrixToAxisAngle(R)` → `{axis, angleRad}`. Handles angle ≈ 0
-  (returns +X and 0) and angle ≈ π (from `R + I = 2nnᵀ`). **The π case is not
-  exotic here** — it is what picking the "blue" arrow produces.
+- `rotationMatrixToAxisAngle(R)` → `{axis, angleRad}`, through the quaternion
+  built from its largest component, so a matrix printed with a few digits loses
+  only its own rounding at any angle (the angle from `acos(trace)` was wrong by up
+  to 800 px near π for 8 digits). No rotation returns +X and 0. **The π case is
+  not exotic here** — it is what picking the "blue" arrow produces, and where a
+  camera looking straight down sits.
+- `rotationVectorOf(rotation)` → a camera's rotation (`Camera.rvec`: 3 numbers or a
+  3×3) as the 3 numbers a `.slp` holds. Python sleap-io refuses a whole file for one
+  3×3, so **every writer of a `.slp` camera goes through it**. 3 numbers come back as
+  the same array; so does a matrix that is not a rotation (mirrored, or scaled by more
+  than 2 %: over 2e-2 off the rotation it converts to), which no 3 numbers hold. One
+  printed with 2 decimals (up to 0.016 off) is a rotation.
 - `rotationAboutAxis(axis, angleRad)` → row-major 3×3 (closed-form Rodrigues),
   or **null** for a zero-length or non-finite axis. **The exact inverse of
   `rotationMatrixToAxisAngle`**, and tested against it. The same formula also
@@ -708,9 +717,14 @@ inverse is `p_old = Rᵀ · p_new + origin`.
 `pose/mesh-object-geometry.js` (`applyOriginFrame` only),
 `pose/plane-angle.js` (the rotation primitive plus the vector helpers) and
 `pose/calibration-compare.js` (`rotationAboutAxis`,
-`rotationMatrixToAxisAngle`, `normalize3`).
+`rotationMatrixToAxisAngle`, `rotationVectorOf`, `normalize3`), and for
+`rotationVectorOf`: `import-export/slp-labels-build.js`,
+`import-export/slp-streaming-write.js`, `import-export/unopened-sessions.js`,
+`ui/info-panel.js`.
 
-**Tests.** `tests/test-origin-frame.mjs` (§12 `cageInOriginFrame`; §9 the `rotationAboutAxis` ↔
+**Tests.** `tests/e2e/save-matrix-rotation.mjs` (Python opens what each save path
+writes for 3×3 cameras). `tests/test-origin-frame.mjs` (§13 rounded matrices, §14
+`rotationVectorOf`; §12 `cageInOriginFrame`; §9 the `rotationAboutAxis` ↔
 `rotationMatrixToAxisAngle` round trip; §10 `rebaseExtrinsics` — a point lands
 on the same camera coordinates before and after, with the `frame.translation`
 negative control) and `tests/e2e/define-plane-mode.mjs` §14 end to end.
@@ -1043,8 +1057,10 @@ masquerade as a divergence. And only cameras whose LENS matches contribute to th
 frame solve: a re-focused camera's extrinsics are not a statement about the origin.
 
 **Imports from project modules.** `./origin-frame.js` (`rotationAboutAxis`,
-`rotationMatrixToAxisAngle`, `normalize3`) — an `rvec` converts by handing
-`rotationAboutAxis` the vector and its own magnitude; `./placeholder-cameras.js`
+`rotationMatrixToAxisAngle`, `rotationVectorOf`, `normalize3`) — an `rvec` converts by
+handing `rotationAboutAxis` the vector and its own magnitude, and a 3×3 goes through the
+3 numbers a save writes for it, or a matrix printed with few digits would disagree with
+the `.slp` saved from it; `./placeholder-cameras.js`
 (`hasRealCalibration`). DOM-free.
 
 **Imported by.** `ui/calibration-notice.js`, `loading/session-loader.js`
@@ -1864,6 +1880,9 @@ loaded file and saves it as the `.slp`'s `suggestions_json`.
     `tests/test-pose-data.js`.
   - Legacy migration (`migrateGlobalIdentitiesToPerFrame` — converts a
     pre-per-frame project's global map on load).
+  - `noteHandIdentityChange(swap)` / `handIdentity` — counts what a person changed
+    since tracking last ran, for Track All's question (see
+    `pose/hand-identities.js`, which lists the methods that call it).
   - **Group editing.** `createGroupFromUnlinked` — when no identity is passed it
     prefers an identity the members ALREADY read as (first member with one, via
     `getIdentityIdForUnlinkedInstance`), then the first member's track if it has
@@ -2311,7 +2330,12 @@ drifts upward.
   `globalTracker.findMatchesForInstance`, which `CrossViewTracker` does not
   define, so it throws; the source's TODO about `CrossViewTracker` being
   undefined is stale — it is imported now).
-- `trackAll()` — toolbar "Track All" handler (drives `CrossViewTracker`; see
+- `trackAllAsking()` — Track All as the toolbar button, its menu item and the
+  shortcut run it: it asks first when it would replace identities or groups a
+  person changed, or may have (`pose/hand-identities.js`,
+  `ui/replace-identities-modal.js`). `trackAll()` — the same run with no
+  question, for scripts, benches and tests, which nobody is there to answer;
+  never wire it to something a person clicks. Both drive `CrossViewTracker` (see
   "Tracker engine" below). `trackFrameRange(startFrame, endFrame)` — Track Frame
   Range. `trackableFrameBounds(session)` — the session's real frame extent.
 - `commitTrackedFrame`, `runCrossViewTracker`, `runCrossViewTrackerProgress` —
@@ -2379,6 +2403,11 @@ tracked and never fails the run; the status line and summary box say what it did
 - `./cross-view-tracker.js` — `CrossViewTracker`, `Detection`, `membersPoints3d`.
 - `./run-state.js` — `noteTrackRun` (after `trackCurrentFrame`'s and
   `runTrackingPass`'s run): the blue Track button.
+- `./hand-identities.js` — `identitiesToAskAbout` (Track All's question) and
+  `noteTrackerIdentities` (as each run starts writing, and again after the
+  tail-mark pass, which swaps identities with the methods a person's swap uses).
+- `../ui/replace-identities-modal.js` — `askReplaceIdentities`. Its Frame range…
+  answer clicks `#tbTrackFrameRange`: that dialog imports this module.
 - `../ui/app-state.js` — `state`, `interactionManager`, `timeline`,
   `viewport3d`, `getActiveSession`.
 - `../ui/settings.js` — `getNodeWeightArray`, `getNodeWeight`,
@@ -2563,9 +2592,10 @@ changing Tracking Wizard settings without a full pass. Reached from the Track
 Frame split button's hover dropdown via `ui/track-range-modal.js`; **the toolbar
 button itself still tracks the current frame**.
 
-`trackAll` and `trackFrameRange` are both one-liners over a shared
-`runTrackingPass(range)` (`range === null` ⇒ Track All). Three differences,
-all driven by that argument:
+`trackAll`, `trackAllAsking` and `trackFrameRange` are one-liners over a shared
+`runTrackingPass(range, askFirst)` (`range === null` ⇒ Track All). The question
+comes after every bail-out and before the first-use dialog and `markDirty()`, so
+stopping at it changes nothing. Three differences, all driven by `range`:
 
 - **Which frames are swept.** Windowed lazy sessions pass `start`/`end` through
   `sweepTrackAllFrames` into `sweepLazyFrameWindows`; non-lazy sessions filter
@@ -3191,6 +3221,51 @@ passes with 4 label changes over 30 min, each stretch agreeing with per-view ban
 
 **Tests.** `tests/test-tail-mark.mjs`, `tests/e2e/tail-mark-track-all.mjs`. Real data:
 `tests/e2e/_real-tail-marks.mjs`.
+
+### pose/hand-identities.js
+
+**Purpose.** Does this session hold identities or groups a person set or
+corrected, which Track All would replace? Track All starts from nothing
+(`clearTrackingState`) and has no undo, so `trackAllAsking` (`pose/tracker.js`)
+asks first, but only then: people run it over and over while tuning. DOM-free,
+imports nothing.
+
+**How it can tell.** `Session.handIdentity` (`pose/pose-data.js`) counts a
+person's changes since tracking last ran (`noteHandIdentityChange`). The Session
+methods that change identities call it themselves: `swapIdentitiesInRange` (so
+`swapIdentitiesForward` and an ID-switch fix), `swapIdentitiesForwardInCamera`,
+`assignIdentityToGroup`, `propagateIdentity`, `clearTrackIdentity`,
+`propagateTracksToIdentities`, `assignIdentityToUnlinkedTrackless`,
+`createGroupFromUnlinked`, `assignToGroup`. A change made around them calls it at
+its place in the UI: Rename and New Identity, Ungroup (`ui/ui-wiring.js`), Delete
+Identity (`ui/track-identity-ops.js`), Edit Group (`pose/initialization.js`), a
+trackless pose's "(none)" (`ui/info-panel.js`). **A new way to change identities
+or groups by hand must do one or the other, or Track All replaces it with no
+word.** `unlinkGroup` does not count: deleting a pose or a track calls it too.
+Neither the loaders nor Triangulate All's regrouping use any of these.
+
+- One action is one change: calls in the same task count once.
+- The same swap again is that swap taken back (an undone fix, Alt+2 then Alt+1),
+  unless a tracking run came in between: then it corrects that run's result.
+- Not counted, as Track All keeps them: 2D edits, deleted poses, track edits.
+
+**What it cannot tell.** Who set the identities that came with a project: neither
+a `.slp` nor the project JSON says. Those ask once, saying so, until a whole run
+replaces them. A file's groups with no identities at all do not ask, nor do rows
+ticked in the ID Switches tab on their own (the question names them when asked). A change on
+frames that were tracked again since (a range, This frame), and an Edit Group
+that was then cancelled, still count.
+
+**Exports.** `noteTrackerIdentities(session, wholeSession)` (a run is about to
+write: a whole one starts the count again; one frame or a range only when there
+was no identity and no change), `identitiesToAskAbout(session)` →
+`{changes, sinceTracking, names, reviewed}` or null.
+
+**Used by.** `pose/tracker.js`. **Tests:** `tests/test-hand-identities.mjs` (on
+the tracker's own output), `tests/e2e/track-all-asks-first.mjs`,
+`tests/e2e/tail-mark-track-all.mjs` (the tail-mark pass's swaps ask nothing).
+
+---
 
 ### pose/run-state.js
 
@@ -5564,24 +5639,85 @@ and ordering a session's suggested frames. A suggestion is one (camera view,
 frame) pair, `{camera, frameIdx, group}` (the shape of `Session.suggestions`);
 SLEAP stores it per video, and in LUCID each camera view is one video.
 Ported from sleap-app (`suggestionStrategies.ts`, `suggestionEdits.ts`,
-`seededRng.ts`). Methods: Stride, Random, Frame chunk. Every list function
-returns a new array and never mutates its input.
+`seededRng.ts`). Methods: Stride, Random, Frame chunk, and LUCID's own
+Reprojection error (its places come from `pose/worst-errors.js`). Every list
+function returns a new array and never mutates its input.
+
+**Error rows.** The Reprojection error method's rows are told from all others by
+`group`, the only field `suggestions_json` keeps besides video and frame:
+7,100,000 + the animal's identity id + 1 (7,200,000 when the tail was left out;
++ 0 for no identity). An integer, since SLEAP up to 1.4 shows `group + 1`; SLEAP
+1.6 shows a fixed 0, sleap-app the value, and all of them write it back. They
+share `Session.suggestions` with the user's rows, but are a list of their own: a
+frame may be in both, "already a suggestion" ignores them, and Shuffle, Remove
+unlabeled and the other methods leave them alone.
 
 **Key exports.** `SUGGESTION_METHODS`, `DEFAULT_PER_VIDEO` (20),
+`errorRowGroup(animal, leaveOutTail)` / `parseErrorRow(group)` (`{animal,
+leaveOutTail}`, or null for any other group; takes text too), `isErrorRow`,
+`splitErrorRows(list)` (`{errors, others}`), `replaceErrorRows(list, rows)`,
+`sameSuggestion(a, b)`,
 `mulberry32(seed)`, `suggestionKey`, `sampleFrames(nFrames, perVideo, sampling,
 range, existing, rng)`, `frameChunkFrames(nFrames, from, to)`,
 `generateSuggestions(views, params, existing)`, `suggestionExists`,
 `mergeSuggestions`, `shuffleSuggestions`, `removeUnlabeledSuggestions`,
 `removeSuggestion`, `labeledSummary(list, isLabeled)` (`{labeled, total, pct}`),
 `groupSuggestionsByView(list, cameraOrder, current)` (focused view first, then
-the session's order, then views it no longer has), `stepSuggestion(rows,
-selected, here, delta)` (Prev / Next, wraps).
+the session's order, then views it no longer has), `suggestionWalk(list,
+cameraOrder)` (the rows Prev / Next walk: views in the session's order whichever is
+focused, since a step focuses the view it lands in; a repeated row once),
+`stepSuggestion(rows, selected, here, delta, first)` (Prev / Next, wraps; `first`:
+where Next starts with nothing selected).
 
 **Imports from project modules.** None.
 
 **Imported by.** `ui/suggestions-panel.js`.
 
 **User-facing features.** Suggestions panel. Tests: `tests/test-suggestions.mjs`.
+
+### pose/worst-errors.js
+
+**Purpose.** The places in a recording where a pose is furthest from its own 3D,
+worst first (Suggestions ▸ Reprojection error). Per group, the worst node's
+distance, over all its cameras, between the 2D and the stored 3D projected into
+that camera (the same number as `reprojectPointCamera`, on flat arrays: 540,000
+groups in 8 cameras). A place is one animal's run of frames above the cut-off,
+gaps under 1 s joined, at its worst frame, camera and node. Nothing is solved and
+no frame is hydrated:
+- 3D from before Temporal Smoothing (`unsmoothedPoints3d`), so smoothing does not
+  rank;
+- 2D from the member, which may hold an edit, else its store row
+  (`SioLazyLoader.storeRowPoints`), node by NAME in the row's skeleton
+  (`storeNodeIndex`), as a skeleton edit re-indexes the session only;
+- a camera the solver left out counts; a nulled node does not, nor one the file's
+  user hid (`visible` on a user row).
+
+The cut-off is 4 x the median of every group's error unless given. What cannot be
+compared is counted: poses in a group without 3D or in no group
+(`SioLazyLoader.shownPoseCount` for frames not resident), and nodes without 3D.
+A group edited since its solve still has the mistake in its 3D (`placeErrorNow`'s
+`stale`).
+
+**Key exports.**
+- `worstErrorSteps(session, {fps, places, cutoff, leaveOutTail, range})` — a
+  generator that yields `{done, total}` every 128 frames and returns `{places,
+  found, cutoff, median, groups, posesNo3d, nodesNo3d}`; `findWorstErrors` runs it
+  straight through.
+- `createErrorReader(session, {leaveOutTail})` — `read(frameIdx, group,
+  onlyCamera)`: one group's worst node now. For other checks to use.
+- `placeErrorNow(session, {camera, frameIdx, animal, leaveOutTail})` — what a
+  listed row reads now (`{px, node, animal, stale}`, or null).
+- `hasTailNodes(skeleton)`, `DEFAULT_PLACES` (50), `AUTO_CUTOFF_FACTOR` (4),
+  `NO_ANIMAL` (-1).
+
+**Imports from project modules.** `./pose-data.js` (`unsmoothedPoints3d`),
+`./id-switch-check.js` (`isTailNode`).
+
+**Imported by.** `ui/suggestions-panel.js`.
+
+**User-facing features.** Suggestions ▸ Reprojection error. Tests:
+`tests/test-worst-errors.mjs`, `tests/e2e/suggestions-worst-errors.mjs`; on a real
+project, `tests/e2e/_real-worst-errors.mjs`.
 
 ### pose/suggested-frames.js
 
@@ -7105,6 +7241,7 @@ In-memory only; see `ui/app-state.js`.
 **Imports from project modules.**
 - `../pose/pose-data.js` — `Skeleton`, `Camera`, `Session`.
 - `../pose/triangulation.js` — `getInstanceGroupsForFrame`.
+- `../pose/origin-frame.js` — `rotationVectorOf` (the camera details' Rotation row).
 - `./overlays.js` — `REPROJECTION_COLOR`, `NULL_ID_COLOR`, `getTrackColor`,
   `getGroupColor`.
 - `./rendering.js` — `drawAllOverlays`, `updateFrameCounters`.
@@ -13572,6 +13709,42 @@ the recording's folder, else the project file's.
 
 **Imported by.** `import-export/save-load.js`. Styles: `.compact-save-modal` in `styles.css`.
 
+### ui/older-saves-modal.js
+
+**Purpose.** File ▸ Older Saves…: the project files that saves replaced
+(`import-export/older-saves.js`), the open project's first, each by day and time with its
+size. Open loads one as an unsaved project still tied to the project's own file, which
+changes only at the next Save (another project's file may need the browser's permission,
+asked in the click). Save a Copy… writes one to a picked file. Delete asks first, and is off
+for the version that is open, since its images may still be read from it. Close has the
+focus; Esc and a backdrop click close. The dialog closes before a load starts, whose own
+dialogs need Esc.
+
+**Key exports.** `showOlderSavesModal()`; `openOlderSave(project, version)` -> whether it opened.
+
+**Imports from project modules.** `./app-state.js`, `../import-export/older-saves.js`,
+`../import-export/save-load.js` (`handleLoadProject`, `markDirty`, `setStatus`).
+
+**Imported by.** `ui/ui-wiring.js` (`#menuOlderSaves`). Styles: `.older-saves-*` in `styles.css`.
+
+### ui/replace-identities-modal.js
+
+**Purpose.** Track All's question before it replaces identities a person changed,
+or may have (`identitiesToAskAbout`, `pose/hand-identities.js`): why it asks, what
+goes, what stays, then Stop (focused; Esc and a click beside the card too), Frame
+range… and Replace and track all. Every key ends at the dialog, and a held
+Enter's repeats press nothing. Stop and Frame range… give keyboard focus back
+(`returnFocusTo`); Replace keeps only the place (`returnPlaceTo`), as the run
+starts. A second call while it is open answers `'stop'`.
+
+**Exports.** `askReplaceIdentities({changes, sinceTracking, names, reviewed})` →
+`Promise<'stop'|'range'|'replace'>`.
+
+**Dependencies.** `ui/toolbar-menu-keys.js`. **Used by.** `pose/tracker.js`.
+Covered by `tests/e2e/track-all-asks-first.mjs`.
+
+---
+
 ### ui/track-setup-modal.js
 
 **Purpose.** What Track All and Track Frame ask the first time they run on a
@@ -15339,7 +15512,9 @@ lazy warning with a resident negative control, and the no-dialog gate.
 
 **Purpose.** The Session tab's **Recording** section (`#recordingInfoSection`,
 a `<details>` under Session Info): a campy recording's `session.campyRecording`
-(`loading/campy-session.js`). Hidden for any other session. Rows: status (the
+(`loading/campy-session.js`), and first, for any session, the views whose frame
+numbers do not match (`session.outOfStep`, `loading/frame-alignment.js`). Hidden for a
+session with neither. Rows: status (the
 warning colour unless `complete`, with a plain explanation), experiment, animal
 IDs (with an ⓘ saying they are not LUC3D's identities), notes, other fields,
 annotations with their times, frame rate (and what the video says when it
@@ -15351,11 +15526,11 @@ session.json and the calibration, and a Camera / Serial / Video table.
 browser-local), `renderRecordingInfo(session)` (called by `updateInfoPanel`),
 `formatCampyTime`, `RECORDING_SECTION_ID`, `ANIMAL_IDS_INFO`.
 
-**Dependencies.** `loading/campy-session.js`, `ui/section-state.js`,
+**Dependencies.** `loading/campy-session.js`, `loading/frame-alignment.js`, `ui/section-state.js`,
 `ui/info-tip.js`, `ICON_INFO` from `ui/plane-definition.js` (read only inside a
 function, so the cycle through the info panel is hoist-safe).
 
-**Tests.** `tests/e2e/campy-session-folder.mjs`.
+**Tests.** `tests/e2e/campy-session-folder.mjs`, `tests/e2e/views-out-of-step.mjs`.
 
 ### ui/figure-try-controls.js
 
@@ -16543,10 +16718,17 @@ session" or "Current video <camera>" (the focused view,
 `interactionManager.lastInteractedView`), and the table is grouped by view in
 collapsible groups (header: camera, labeled count and bar), the focused view's
 group first, tagged "current" and opened by itself; Prev / Next walk the groups
-in that order and open the one they land in. Table columns include a Labeled
+in the session's view order (`suggestionWalk`), not that one, and open the one they
+land in. Table columns include a Labeled
 mark (`frameUserCountInView`) and a Score (mean score of the predicted
 instances in that view-frame, resident or `SioLazyLoader.instanceScore`).
-Frame numbers are 1-based. The list is the active session's
+The Reprojection error method (`pose/worst-errors.js`) has its own controls
+(Places, Cut-off, Leave out the tail) and its rows a table of their own above the
+views', worst first over every camera: frame, view, and Off by (animal, node, px)
+read live through `placeErrorNow`, greyed while the frame's 3D is older than an
+edit. Prev / Next walk them first. Its Generate runs `worstErrorSteps` in slices
+of about 100 ms under the progress card (Esc cancels) and replaces its own rows
+only. Frame numbers are 1-based. The list is the active session's
 `Session.suggestions`; every edit calls `markDirty()`; Clear all confirms
 through `showPlaneDialog`.
 
@@ -16557,7 +16739,8 @@ scroller. Seeking and focusing a view are handed in by `setupSuggestionsPanel`.
 `refreshSuggestionsPanel(opts)` (repaint; no-op off screen), `stepSuggestionNav(delta)`
 (the `nextSuggestion` / `prevSuggestion` hot keys, `.` / `,`), `currentViewName()`,
 `selectSuggestionOnScreen(frameIdx)` (after Previous / Next suggested frame: selects the
-focused view's row on that frame, or none, so Prev / Next go on from there).
+focused view's row on that frame, else an error row there, or none, so Prev / Next
+go on from there).
 Every edit of the list (`setSuggestions`) also calls `refreshSuggestedFrameMarks`
 (`ui/suggested-frame-nav.js`), so the seekbar's ticks follow it.
 
@@ -16567,6 +16750,8 @@ Every edit of the list (`setSuggestions`) also calls `refreshSuggestedFrameMarks
 `ui/frame-readout.js` (`formatFrameNumber`), `ui/frame-counters.js`
 (`frameUserCountInView`), `ui/plane-dialog.js` (`showPlaneDialog`),
 `pose/suggestions.js` (generation, edit, grouping and step helpers),
+`pose/worst-errors.js` (`worstErrorSteps`, `placeErrorNow`, `hasTailNodes`),
+`ui/loading-overlay.js` (the progress card), `ui/info-tip.js`,
 `ui/suggested-frame-nav.js` (`refreshSuggestedFrameMarks`).
 
 **Imported by.** `pose/initialization.js` (`setupSuggestionsPanel`),
@@ -16574,7 +16759,8 @@ Every edit of the list (`setSuggestions`) also calls `refreshSuggestedFrameMarks
 `ui/ui-wiring.js` (`stepSuggestionNav`, `selectSuggestionOnScreen`).
 
 **User-facing features.** Suggestions panel and the Next / Previous suggestion
-shortcuts. Tests: `tests/e2e/suggestions-panel.mjs`, `tests/test-suggestions.mjs`.
+shortcuts. Tests: `tests/e2e/suggestions-panel.mjs`,
+`tests/e2e/suggestions-worst-errors.mjs`, `tests/test-suggestions.mjs`.
 
 ### ui/suggested-frame-nav.js
 
@@ -16999,6 +17185,48 @@ the wording (`LUCID local patch (luc3d newer-format)`), and
 `import-export/slp-import.js`, `loading/session-loader.js`, `ui/ui-wiring.js`.
 
 **Tests.** `tests/test-slp-format-check.mjs`, `tests/e2e/slp-newer-format.mjs`.
+
+### loading/frame-alignment.js
+
+**Purpose.** Whether a frame number is the same moment in every view, and the
+warning when it is not. LUC3D hands every view the same frame number, so a camera
+that lost frames partway, started late or ran at a rate of its own shows (and
+triangulates) another moment from there on. This module only finds such views and
+words it: **no frame number changes and nothing is saved**. Its evidence, surest
+first; a view one of them speaks for is not asked about by the next:
+1. campy's `alignment.json` (campy-align), with the camera's `aligned.csv` for where
+   the first loss is. Triggers the pause of every camera covers are no loss.
+   campy-align calls a camera that ran at its own rate aligned with 0 missed and says
+   so only in a warning, so that warning is read (> 20 % irregular steps).
+2. `frametimes.npy` per camera (no alignment.json), only one with as many frames as
+   the camera's video: older campy overwrote it for each recording of a folder.
+3. The videos' own frame rates: > 0.002 % and > 3 frames apart (`RATE_FRACTION`,
+   `RATE_FRAMES`). On a 5-camera rig whose per-camera videos hold each camera's real
+   rate, cameras in step were at most 0.0005 % apart and the one session that lost
+   frames 0.29 % (936 sessions, the rates its recorder keeps beside the videos; that
+   session's mp4s say the same).
+4. The counts, only > 5 % and > 3 s apart ("may be"). **Never warn on a plain
+   difference:** 1,001 of 1,010 sessions of that rig have one and only one lost a frame
+   (cameras stop up to 516 frames, 1.3 %, apart).
+Not seen: a loss in a recording with none of these whose cameras stop at a set count, or
+whose videos all say one nominal rate (that rig's raw chunk files say 25 fps).
+
+**Key exports.** `findFrameTimingFiles(files)` / `frameTimingFilesAmong(files)` (what
+a folder prompt must pass on with the videos), `readFrameTiming(files, readBytes)` →
+what `session.frameTiming` holds, `findViewsOutOfStep(videos, timing)` → `[{name,
+kind, …}]|null` (`session.outOfStep`; `videos` null = the command line, alignment.json
+only), `outOfStepText(item)`, `outOfStepNote(items)` (at most three names),
+`withOutOfStep(message, kind, session, named?)` (a load's status with it),
+`parseFrameTimes`, `summarizeFrameTimes`.
+
+**Dependencies.** `parseCampyJson` (`loading/campy-session.js`). DOM-free.
+**Imported by.** `loading/session-loader.js` (`adoptFrameTiming` reads the files before
+`updateTotalFrames`; `updateTotalFrames` compares, so every load and session switch
+does), `import-export/slp-import.js`, `ui/recording-info.js`, `ui/sessions-panes.js`,
+`cli/frame-timing.mjs`.
+
+**Tests.** `tests/test-frame-alignment.mjs`, `tests/e2e/views-out-of-step.mjs`; fixture
+`tests/fixtures/campy-align/` (`make_fixture.py` runs campy's real campy-align).
 
 ### loading/campy-session.js
 
@@ -18128,10 +18356,14 @@ if its `nodes` array is replaced or resized or a lookup misses or no longer
 names its node — sleap-io.js's `nodeNames` getter builds a new array per read,
 which was the hottest call of By Cam's per-frame pass. **`storeRowPoints(camName,
 frameIdx, offsetInFrame)`** returns one store row's 2D straight from the
-columns, `{x, y, start, end}` (node k at `x[start + k]` while `start + k <
-end`; the user or predicted table by `instance_type`), nothing materialized —
+columns, `{x, y, start, end, visible, skeleton}` (node k at `x[start + k]` while
+`start + k < end`; the user or predicted table by `instance_type`; `visible` only
+for a user row; null for a pose the session does not show), nothing materialized —
 what `hydrateFrameMembers2d` would give a released member back. Temporal
-Smoothing's adaptive method reads released members' 2D through it.
+Smoothing's adaptive method and `pose/worst-errors.js` read released members' 2D
+through it. **`storeNodeIndex(skeleton, nodeName)`** is a node's place in the rows
+of that store skeleton, and **`shownPoseCount(camName, frameIdx)`** how many poses
+a camera-frame has, without those the session does not show.
 
 **Imports.** `./track-union.js` (`unionTrackNames`), `./lazy-store-rows.js` (File ▸ Add SLP),
 `./folder-skeleton.js` (`chooseFolderSkeleton`, `cameraSkeletonFit`, `reorderStoreNodes`),
@@ -20357,7 +20589,9 @@ videos, so `buildSessionRefGraph` lists them with the other outside videos, a vi
 frame too, and a bout on one lands on that entry), `unopenedSessionsNote(fileSessions)` (the
 load's status sentence).
 
-**Imports from project modules.** `./slp-provenance.js`.
+**Imports from project modules.** `./slp-provenance.js`, `../pose/origin-frame.js`
+(`rotationVectorOf`: a file an older LUC3D saved can hold a 3×3 camera rotation in a
+closed session's own dict, which goes back as 3 numbers or Python refuses the file).
 
 **Imported by.** `loading/session-loader.js`, `import-export/slp-streaming-write.js`,
 `import-export/outside-frames.js`, `import-export/save-load.js`.
@@ -21147,6 +21381,7 @@ full grouping (identities + 3D) + 2D corrections.
 
 **Imports.** `window.SleapIO` (streaming writer API); `_buildSioPoints`
 (`import-export/file-io.js`); `points3dNodeCount` (`pose/pose-data.js`);
+`rotationVectorOf` (`pose/origin-frame.js`);
 `writeVisibilityMetadata` (`import-export/visibility-metadata.js` — must stay in
 lockstep with the eager writer in `file-io.js`, which is why both call the one
 helper); `writeOutlineFlagsMetadata` (`import-export/outline-flags-metadata.js`,
@@ -21195,7 +21430,80 @@ Tests: `tests/e2e/slp-embedded-images.mjs` §8.
 
 ---
 
+### import-export/older-saves.js
+
+**Purpose.** Keeps the project file a Save is about to replace, so a saved mistake can be
+undone later (`ui/older-saves-modal.js`). The copy is the whole file as it was on disk, made
+in the browser's private storage while the new file is being built: the first save of a day
+keeps yesterday's last one. An IndexedDB index lists the copies with each project's file
+handle; a project is its file (`isSameEntry`), never its name.
+
+**What is kept.** For each project the last `KEEP_LAST` (3) replaced and the last save of each
+of the last `KEEP_DAYS` (5) days (`versionsToDrop`); for all projects `TOTAL_LIMIT` (10 GB),
+oldest out first but never a project's newest (`versionsToMakeRoom`). No file above
+`FILE_LIMIT` (5 GB). The browser's own limit can't be asked for (Chrome's `estimate()`
+always says "used + 10.7 GB"), so a copy that finds the storage full makes room once and
+tries again.
+
+**It never costs the save.** `startKeeping(getFile, handle)` returns at once and never throws.
+Its keeper: `settle()` just before the file is replaced (waits `GRACE_MS` at most, then gives
+the copy up), `commit(handle)` after (lists the copy, applies the rule, and returns the words
+for the status when nothing was kept), `abandon()` when the save fails. A save that ran out of
+room (`isRoomError`) calls `makeWay()`, which gives up only the copy, and tries again when it
+held any. It never deletes an older version for that: the room may be short on another disk.
+The status then says what they take (`olderSavesRoomNote`), for the person to decide.
+
+**The copy worker is started before a save needs it** (`readyCopyWorker`: when a project opens,
+`noteProjectOrigin` in `save-load.js`, and after each Save) and kept for the next one. Started at
+the save, its script had to come over the network first, and a small project was saved before a
+slow connection delivered it, so nothing was kept.
+
+**An open version stays.** `holdOpenVersion` holds a Web Lock while the project read from a
+version is open, since its images may still be read from it; `dropVersions` skips a held one in
+every tab. `releaseOpenVersion` after a Save, whose images then come from the saved file.
+
+**Chromium before 156 keeps nothing** (`browserTooOld`, `OLDEST_CHROMIUM`): in 153, storing a
+file handle in IndexedDB from an incognito window takes the whole browser down.
+
+**The save picker empties the picked file** before the page hears of it (Chrome). A project
+with no save target is therefore copied from the moment the picker opens, from
+`state.projectOrigin`: `file`, the File it was read from (opened as a folder), or `handle`, its
+own file when that is known (after a cancelled Save As, or an older save opened without leave
+to write: `file` is then the copy, not what the picker empties). `wasReplacedBy(picked)` says
+whether that was the file picked: the same entry, or without a handle, the same name and no
+longer readable. Another existing file picked there is not kept: nothing of it is left to copy.
+
+**Key exports.** `startKeeping`; `listOlderSaves(openHandle)`, `readOlderSave(version, name)`,
+`deleteOlderSave(version)` (false when it is open); `readyCopyWorker`; `holdOpenVersion`, `releaseOpenVersion`; the rules `versionsToDrop`, `versionsToMakeRoom`, `versionLabel`,
+`dayOf`, `sizeText`, `isRoomError`, `notKeptNote` and the constants above (pure, run in Node).
+
+**Imports from project modules.** None. Spawns `./older-saves-worker.js` via `new Worker(new URL(...))`.
+
+**Imported by.** `import-export/save-load.js`, `ui/older-saves-modal.js`.
+
+Tests: `tests/test-older-saves.mjs`, `tests/e2e/older-saves.mjs`.
+
+---
+
+### import-export/older-saves-worker.js
+
+**Purpose.** Copies one project file into the private storage for `older-saves.js`, through a
+sync access handle, 8 MB at a time. Reads go through `readBlobRange` (a cloud-synced file can
+read as zeros while it downloads); a write that returns anything but its length is a full
+storage (Chromium can return -8 instead of throwing). A failed copy removes its file.
+
+**Imports from project modules.** `../loading/cold-read-guard.js`.
+
+---
+
 ### import-export/save-load.js
+
+**Older saves.** `noteProjectOrigin(file)` is for a loader that replaces the open project: the `.slp` it
+read. `quickSave` keeps the file it replaces (`./older-saves.js`): the copy starts in
+`writeProjectToHandle` (`keepOlder`), or before the save picker opens when there is no save
+target (`startKeepingOpened`), is settled just before the writable's `close()`, and listed
+after the images are read back. When a save fails after the picker emptied the file, the copy
+is listed all the same and the status says so. Save Compact Copy and exports keep nothing.
 
 **Untouched nodes.** The project JSON (v2 and v3) writes a pose's untouched nodes as
 `untouched` (node indices), only when it has any, and `handleLoadProject` reads them back
@@ -21216,7 +21524,7 @@ a Blob chunk by its size, aborts the writable on any failure (the file at the ha
 the one the images are read from, so it is left as it was), and with `readImagesBack` (Save,
 not a compact copy, which leaves the project on its own file) has the project read them from
 the file just saved (`readImagesFromSaved`), which may have replaced the one they came from.
-It returns `{bytesWritten, imagesNote}`. The status says what is left out of
+It returns `{bytesWritten, imagesNote, olderNote}`. The status says what is left out of
 a file when images in the opened file are in no session (`imagesLeftOutNote`).
 `handleLoadProject` keeps a large file with embedded images off the lazy route
 (`slpHasEmbeddedImages`): they are what makes it large, and only the eager path shows them.
@@ -21606,7 +21914,8 @@ unchanged (`tests/e2e/save-golden-digest.mjs`).
 **Imports.** the `metadata.lucid` writers, `./slp-provenance.js`,
 `./detection-labels.js`, `./outside-frames.js`, `./kept-suggestions.js`,
 `./unopened-sessions.js`, `./behavior-metadata.js`, `./behavior-events.js`, `./image-list-video.js` (a camera whose video is a list of
-image files, not loaded, is written back as that list), `../pose/pose-data.js`. **Imported by** `import-export/file-io.js`,
+image files, not loaded, is written back as that list), `../pose/pose-data.js`,
+`../pose/origin-frame.js` (`rotationVectorOf`). **Imported by** `import-export/file-io.js`,
 `import-export/save-load.js`, `cli/track.mjs`.
 
 
@@ -22091,6 +22400,13 @@ assigned it changes nothing, and the CLI says so). `--settings` takes the app's 
 **Imports.** `./node-resolve.mjs`, `./node-platform.mjs`, and the DOM-free app
 modules above. **Tests.** `tests/test-cli-track.mjs`, `tests/e2e/cli-parity.mjs`,
 `tests/e2e/_real-cli-parity.mjs` (real data).
+
+### cli/frame-timing.mjs
+
+**Purpose.** `outOfStepBesideSlps(files)`: the app's out-of-step warning
+(`loading/frame-alignment.js`) for per-camera `.slp` files, from the campy
+`alignment.json` in the recording folder above them. `cli/track.mjs` logs it before
+it reads the files. **Tests.** `tests/test-frame-alignment.mjs` §6.
 
 ### cli/node-platform.mjs
 

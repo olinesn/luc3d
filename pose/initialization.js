@@ -844,6 +844,7 @@ export function setupInteraction() {
 
             // Remove from group
             group.instances.delete(viewName);
+            state.session.noteHandIdentityChange();
 
             // (`observedPoints` is derived from `group.instances`, so the
             // reprojection-error vector for this view stops drawing as soon as
@@ -874,6 +875,7 @@ export function setupInteraction() {
 
             // Add to group (keep instance's original trackIdx for color consistency)
             group.addInstance(viewName, inst);
+            state.session.noteHandIdentityChange();
 
             // (The new instance's points become `observedPoints` automatically —
             // it is derived from `group.instances` — so the reprojection error
