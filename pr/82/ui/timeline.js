@@ -8,9 +8,9 @@
  * ES module. Exports `Timeline`.
  */
 
-import { getTrackColor, NULL_ID_COLOR } from './overlays.js?v=9792bc172610';
-import { someValidPoint3d, points3dNodeCount, hasPoint3d } from '../pose/pose-data.js?v=9792bc172610';
-import { isCameraTracked } from './settings.js?v=9792bc172610';
+import { getTrackColor, NULL_ID_COLOR } from './overlays.js?v=7071b158c254';
+import { someValidPoint3d, points3dNodeCount, hasPoint3d } from '../pose/pose-data.js?v=7071b158c254';
+import { isCameraTracked } from './settings.js?v=7071b158c254';
 
 /**
  * Parse a `session.frameIdentityMap` key ("frameIdx:camName:trackIdx") into

@@ -60,19 +60,20 @@
  * them (`SioLazyLoader.posesNotShownAt`), each on its own skeleton.
  */
 
-import { _buildSioPoints } from './file-io.js?v=9792bc172610';
-import { points3dNodeCount } from '../pose/pose-data.js?v=9792bc172610';
-import { headerVideoForOutsideFrames } from './outside-frames.js?v=9792bc172610';
-import { identityEntriesOfOpenSession, unopenedSessionsForSave, unopenedVideoIds } from './unopened-sessions.js?v=9792bc172610';
-import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=9792bc172610';
-import { writeVisibilityMetadata } from './visibility-metadata.js?v=9792bc172610';
-import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js?v=9792bc172610';
-import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=9792bc172610';
-import { identityCatalogFinder, storeRowLabels, writeFileLabels } from './detection-labels.js?v=9792bc172610';
-import { writePlaneMetadata } from './plane-metadata.js?v=9792bc172610';
-import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=9792bc172610';
-import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=9792bc172610';
-import { buildBehaviorEvents, keptVideoRecords } from './behavior-events.js?v=9792bc172610';
+import { _buildSioPoints } from './file-io.js?v=7071b158c254';
+import { points3dNodeCount } from '../pose/pose-data.js?v=7071b158c254';
+import { rotationVectorOf } from '../pose/origin-frame.js?v=7071b158c254';
+import { headerVideoForOutsideFrames } from './outside-frames.js?v=7071b158c254';
+import { identityEntriesOfOpenSession, unopenedSessionsForSave, unopenedVideoIds } from './unopened-sessions.js?v=7071b158c254';
+import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=7071b158c254';
+import { writeVisibilityMetadata } from './visibility-metadata.js?v=7071b158c254';
+import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js?v=7071b158c254';
+import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=7071b158c254';
+import { identityCatalogFinder, storeRowLabels, writeFileLabels } from './detection-labels.js?v=7071b158c254';
+import { writePlaneMetadata } from './plane-metadata.js?v=7071b158c254';
+import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=7071b158c254';
+import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=7071b158c254';
+import { buildBehaviorEvents, keptVideoRecords } from './behavior-events.js?v=7071b158c254';
 
 function numAt(arr, i, dflt) {
     if (!arr || i < 0 || i >= arr.length) return dflt === undefined ? 0 : dflt;
@@ -402,7 +403,7 @@ export async function buildSessionRefGraph(session, views, videoFiles, ctx, onPr
         var c = session.cameras[ci];
 
         var sioCam = new SIO.Camera({
-            name: c.name, rvec: c.rvec || [0, 0, 0], tvec: c.tvec || [0, 0, 0],
+            name: c.name, rvec: rotationVectorOf(c.rvec) || [0, 0, 0], tvec: c.tvec || [0, 0, 0],
             matrix: c.matrix, distortions: c.dist, size: c.size,
         });
         sioCameras.push(sioCam);

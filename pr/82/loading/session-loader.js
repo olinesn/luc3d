@@ -18,129 +18,133 @@
  * can then be retargeted.
  */
 
-import { withCompactNote } from '../import-export/compact-save.js?v=9792bc172610';
+import { withCompactNote } from '../import-export/compact-save.js?v=7071b158c254';
 import {
     state, videoController, interactionManager, viewport3d, timeline, paneManager,
     setVideoController, VIEW_NAMES, buildRememberedSkeleton, setProjectSkeleton,
     isViewDocked,
-} from '../ui/app-state.js?v=9792bc172610';
+} from '../ui/app-state.js?v=7071b158c254';
 
-import { Session, Skeleton, Camera, Instance, FrameGroup, Identity } from '../pose/pose-data.js?v=9792bc172610';
+import { Session, Skeleton, Camera, Instance, FrameGroup, Identity } from '../pose/pose-data.js?v=7071b158c254';
 import {
     makePlaceholderCamera, hasRealCalibration, ensurePlaceholderCameras, cameraNamesFromVideos, cameraNamesInUse,
-} from '../pose/placeholder-cameras.js?v=9792bc172610';
+} from '../pose/placeholder-cameras.js?v=7071b158c254';
 
-import { OnDemandVideoDecoder, VideoController, releaseViewsFrames, closeEmbeddedFrames } from './video.js?v=9792bc172610';
-import { videoLoadFailureText } from './video-codec-diagnosis.js?v=9792bc172610';
-import { fileSystemAccessHint } from '../ui/browser-hints.js?v=9792bc172610';
-import { confirmFolderPick } from '../ui/folder-confirm-tip.js?v=9792bc172610';
-import { enumerateDirectoryHandle, pickRecordingFolder } from './recording-folder.js?v=9792bc172610';
+import { OnDemandVideoDecoder, VideoController, releaseViewsFrames, closeEmbeddedFrames } from './video.js?v=7071b158c254';
+import { videoLoadFailureText } from './video-codec-diagnosis.js?v=7071b158c254';
+import { fileSystemAccessHint } from '../ui/browser-hints.js?v=7071b158c254';
+import { confirmFolderPick } from '../ui/folder-confirm-tip.js?v=7071b158c254';
+import { enumerateDirectoryHandle, pickRecordingFolder } from './recording-folder.js?v=7071b158c254';
 
 import {
     pickFiles, pickFolder, pickVideoFiles,
     parseCalibrationTOML, parseCalibrationJSON, parseSlpH5, parseSlpViaSleapIO, parseSlpWithRawFallback, checkSlpFileFormat,
     loadCalibrationFile, convertAnalysisH5ToSlp,
-} from '../import-export/file-io.js?v=9792bc172610';
+} from '../import-export/file-io.js?v=7071b158c254';
 
-import { resolveImportTrackIdx, nulledNodesFromOcclusion } from '../import-export/import-track-resolve.js?v=9792bc172610';
+import { resolveImportTrackIdx, nulledNodesFromOcclusion } from '../import-export/import-track-resolve.js?v=7071b158c254';
 import {
     groupsAcrossSkeletonsRefusal, keepCameraOnOtherNodes, keepOtherSkeletonFrames,
     keepOutsideFrames, keptOutsideCounts, noteVideoReaders, outsideFramesNote,
     outsideGroupCount, sessionSkeletonEntry,
-} from '../import-export/outside-frames.js?v=9792bc172610';
+} from '../import-export/outside-frames.js?v=7071b158c254';
 // Which skeleton a per-camera folder shows, on either route.
 import {
     camerasOnOtherNodesNote, camerasRefusedNote, readCameraPosesByName,
-} from './folder-skeleton.js?v=9792bc172610';
-import { keepSuggestions, adoptLazySuggestions } from '../import-export/kept-suggestions.js?v=9792bc172610';
+} from './folder-skeleton.js?v=7071b158c254';
+import { keepSuggestions, adoptLazySuggestions } from '../import-export/kept-suggestions.js?v=7071b158c254';
 // Pure `.slp`-per-camera selection rule. Extracted so it can be bridged into
 // the browser test runner (session-loader itself pulls app.js) — same reason
 // and same shape as `resolveImportTrackIdx` above.
-import { chooseCameraSlp } from './percam-slp-choice.js?v=9792bc172610';
+import { chooseCameraSlp } from './percam-slp-choice.js?v=7071b158c254';
 // Which data file each camera loads, settled before anything loads (#413).
-import { resolveDataFiles } from './data-file-resolve.js?v=9792bc172610';
-import { isNewerSlpFormatError, slpReadErrorStatus } from './slp-format-check.js?v=9792bc172610';
+import { resolveDataFiles } from './data-file-resolve.js?v=7071b158c254';
+import { isNewerSlpFormatError, slpReadErrorStatus } from './slp-format-check.js?v=7071b158c254';
 // Shared SLP grouped-reconstruction (identities + InstanceGroups + nulledNodes/
 // occlusion + 3D points). Circular ESM import (slp-import imports back
 // recomputeUploadedCameras); only invoked inside a function body.
-import { parseSlpForImport, restoreGroupingAndUnlink, reconstructInstanceGroupsFromSessionLazy, stampFrameIdentitiesFromGroups, handleLoadSlpFile } from '../import-export/slp-import.js?v=9792bc172610';
-import { readFrameIdentityMetadata } from '../import-export/frame-identity-metadata.js?v=9792bc172610';
+import { parseSlpForImport, restoreGroupingAndUnlink, reconstructInstanceGroupsFromSessionLazy, stampFrameIdentitiesFromGroups, handleLoadSlpFile } from '../import-export/slp-import.js?v=7071b158c254';
+import { readFrameIdentityMetadata } from '../import-export/frame-identity-metadata.js?v=7071b158c254';
 import {
     applyMovedGroupIdentities, lazyTrackSlotMap, reconcileSessionIdentities,
     remapFrameIdentityTrackSlots, typedSessionGroups,
-} from '../import-export/file-edits.js?v=9792bc172610';
-import { REBASED_CALIBRATION_NAME, pickCalibrationFile, calibrationReadNote } from './calibration-pick.js?v=9792bc172610';
-import { parseCampyCage, adoptProvenanceCage, provenanceCageNote, moveCageWithCameras } from '../pose/cage-mirrors.js?v=9792bc172610';
-import { adoptIdentityMetadata } from '../import-export/detection-labels.js?v=9792bc172610';
+} from '../import-export/file-edits.js?v=7071b158c254';
+import { REBASED_CALIBRATION_NAME, pickCalibrationFile, calibrationReadNote } from './calibration-pick.js?v=7071b158c254';
+import { parseCampyCage, adoptProvenanceCage, provenanceCageNote, moveCageWithCameras } from '../pose/cage-mirrors.js?v=7071b158c254';
+import { adoptIdentityMetadata } from '../import-export/detection-labels.js?v=7071b158c254';
 import {
     isCalibrationImagesVideo, preferNonCalibrationVideos, matchVideoToCamera,
     isVideoFileName, bestCameraName,
-} from './video-file-pick.js?v=9792bc172610';
+} from './video-file-pick.js?v=7071b158c254';
 
 import {
     LazyFrameLoader, shouldUseLazyH5, shouldUseLazySlp, shouldUseLazySlpFolder, getInstanceGroupsForFrame,
     ensureLazyFrameData,
-} from '../pose/triangulation.js?v=9792bc172610';
-import { SioLazyLoader } from './sio-lazy-loader.js?v=9792bc172610';
-import { fileSessionNames, fileSessionProvenance } from '../import-export/slp-provenance.js?v=9792bc172610';
+} from '../pose/triangulation.js?v=7071b158c254';
+import { SioLazyLoader } from './sio-lazy-loader.js?v=7071b158c254';
+import { fileSessionNames, fileSessionProvenance } from '../import-export/slp-provenance.js?v=7071b158c254';
 import {
     keepUnopenedSessions, keepUnopenedSessionsOfRead, readKeepsUnopenedSessions, seatMembersOnOpenVideos,
     hasMembersOnOpenVideos, renumberUnopenedMembers, unopenedSessionsNote,
-} from '../import-export/unopened-sessions.js?v=9792bc172610';
-import { unionTrackNames } from './track-union.js?v=9792bc172610';
+} from '../import-export/unopened-sessions.js?v=7071b158c254';
+import { unionTrackNames } from './track-union.js?v=7071b158c254';
 // Per-camera `.slp` data into a session (DOM-free, shared with the command-line LUCID).
 import {
     addColumnarFramesToSession, noteCameraSlpFile, addCameraSlpDataToSession, moveInstancesToUnlinked, cameraDirMatches,
     folderCameraFits,
-} from '../import-export/slp-session-build.js?v=9792bc172610';
+} from '../import-export/slp-session-build.js?v=7071b158c254';
 export { addColumnarFramesToSession };
 import {
     readCampyRecording, campyCameraFor, orderByCampyCameras, preferCampyVideo, campyVideoFile,
     compareCampyCameraNames, compareCalibrationSha256, sha256Hex, frameRatesDisagree,
     withCampyWarnings, findCampyManifestFiles,
-} from './campy-session.js?v=9792bc172610';
-import { readBlobArrayBuffer } from './cold-read-guard.js?v=9792bc172610';
-import { projectFolderStart } from './folder-picker-start.js?v=9792bc172610';
+} from './campy-session.js?v=7071b158c254';
+import {
+    frameTimingFilesAmong, readFrameTiming, findViewsOutOfStep, outOfStepText, withOutOfStep,
+} from './frame-alignment.js?v=7071b158c254';
+import { renderRecordingInfo } from '../ui/recording-info.js?v=7071b158c254';
+import { readBlobArrayBuffer } from './cold-read-guard.js?v=7071b158c254';
+import { projectFolderStart } from './folder-picker-start.js?v=7071b158c254';
 
 // Status UI moved to import-export/save-load.js in Pass 3c-1.
 import {
-    setStatus, showLoading, hideLoading, ensureNo3dImportBlockingLoad,
-} from '../import-export/save-load.js?v=9792bc172610';
-import { showLoadingProgress, createProgressPacer, yieldToPaint } from '../ui/loading-overlay.js?v=9792bc172610';
+    setStatus, showLoading, hideLoading, ensureNo3dImportBlockingLoad, noteProjectOrigin,
+} from '../import-export/save-load.js?v=7071b158c254';
+import { showLoadingProgress, createProgressPacer, yieldToPaint } from '../ui/loading-overlay.js?v=7071b158c254';
 
 // Circular import — these are still defined in app.js for now. See module
 // header note. They are only invoked inside function bodies, never at
 // module-init time, so live-binding lookup keeps them functional.
-import { drawAllOverlays, setReprojErrorVisible, noteOverlayViewTransform, noteOverlayZoomChange } from '../ui/rendering.js?v=9792bc172610';
-import { updateInfoPanel, promptImportSkeletonForAllSessions } from '../ui/info-panel.js?v=9792bc172610';
-import { noteSessionCalibrationDivergence } from '../ui/calibration-notice.js?v=9792bc172610';
-import { folderCalibrationNote } from '../pose/calibration-compare.js?v=9792bc172610';
-import { noteUnplayableVideos } from '../ui/video-codec-notice.js?v=9792bc172610';
-import { refreshReadoutTotals } from '../ui/frame-readout.js?v=9792bc172610';
-import { setPageProject } from '../ui/page-title.js?v=9792bc172610';
-import { parseSkeletonJSON } from '../import-export/skeleton-json.js?v=9792bc172610';
+import { drawAllOverlays, setReprojErrorVisible, noteOverlayViewTransform, noteOverlayZoomChange } from '../ui/rendering.js?v=7071b158c254';
+import { updateInfoPanel, promptImportSkeletonForAllSessions } from '../ui/info-panel.js?v=7071b158c254';
+import { noteSessionCalibrationDivergence } from '../ui/calibration-notice.js?v=7071b158c254';
+import { folderCalibrationNote } from '../pose/calibration-compare.js?v=7071b158c254';
+import { noteUnplayableVideos } from '../ui/video-codec-notice.js?v=7071b158c254';
+import { refreshReadoutTotals } from '../ui/frame-readout.js?v=7071b158c254';
+import { setPageProject } from '../ui/page-title.js?v=7071b158c254';
+import { parseSkeletonJSON } from '../import-export/skeleton-json.js?v=7071b158c254';
 // Pass 3i-3: setupInteraction / setup3DViewport / setupTimeline / updateFpsDisplay /
 // hideWelcomeOverlay moved to pose/initialization.js.
 import {
     setupInteraction, setup3DViewport, setupTimeline,
     updateFpsDisplay,
     hideWelcomeOverlay,
-} from '../pose/initialization.js?v=9792bc172610';
+} from '../pose/initialization.js?v=7071b158c254';
 // Pass 3h: populateViewStrip / populateSessionStrip / switchSession moved to sessions-panes.js.
 import {
     populateViewStrip, populateSessionStrip, switchSession, multiSelectViews,
-} from '../ui/sessions-panes.js?v=9792bc172610';
+} from '../ui/sessions-panes.js?v=7071b158c254';
 // Pass 3e-1: updateSeekbar / fitTimelineToData / onPlaybackStateChange moved to ui-wiring.js.
 import {
     updateSeekbar, fitTimelineToData, onPlaybackStateChange, updateVideoGridDisplay,
-} from '../ui/ui-wiring.js?v=9792bc172610';
-import { getLoadingProgressModal } from '../ui/loading-progress-modal.js?v=9792bc172610';
-import { readVisibilityMetadata } from '../import-export/visibility-metadata.js?v=9792bc172610';
-import { readOutlineFlagsMetadata } from '../import-export/outline-flags-metadata.js?v=9792bc172610';
-import { readSmoothingMetadata } from '../import-export/smoothing-metadata.js?v=9792bc172610';
-import { readPlaneMetadata, resetPlaneState, planeMetadataConflict } from '../import-export/plane-metadata.js?v=9792bc172610';
-import { readBehaviorMetadata, resetBehaviorState } from '../import-export/behavior-metadata.js?v=9792bc172610';
-import { fileEventsOf, sessionEventScope } from '../import-export/behavior-events.js?v=9792bc172610';
+} from '../ui/ui-wiring.js?v=7071b158c254';
+import { getLoadingProgressModal } from '../ui/loading-progress-modal.js?v=7071b158c254';
+import { readVisibilityMetadata } from '../import-export/visibility-metadata.js?v=7071b158c254';
+import { readOutlineFlagsMetadata } from '../import-export/outline-flags-metadata.js?v=7071b158c254';
+import { readSmoothingMetadata } from '../import-export/smoothing-metadata.js?v=7071b158c254';
+import { readPlaneMetadata, resetPlaneState, planeMetadataConflict } from '../import-export/plane-metadata.js?v=7071b158c254';
+import { readBehaviorMetadata, resetBehaviorState } from '../import-export/behavior-metadata.js?v=7071b158c254';
+import { fileEventsOf, sessionEventScope } from '../import-export/behavior-events.js?v=7071b158c254';
 
 /**
  * Block 1 (Prompt 4): annotate the session with the list of cameras that
@@ -504,7 +508,8 @@ export async function handleLoadVideos() {
         } else if (failedVideos.length > 0) {
             setStatus('Loaded ' + state.views.length + ' view(s), ' + failedVideos.length + ' failed: ' + failedVideos.join('; '), 'warning');
         } else {
-            setStatus('Loaded ' + files.length + ' video(s), ' + state.views.length + ' views active', 'success');
+            var videosStatus = withOutOfStep('Loaded ' + files.length + ' video(s), ' + state.views.length + ' views active', 'success', state.session);
+            setStatus(videosStatus.message, videosStatus.kind);
         }
         noteUnplayableVideos(codecFailures, files.length);
     } catch (err) {
@@ -683,7 +688,7 @@ export function sessionFolderVideos(allFiles) {
         if (parts.length < 2) continue;
         if (isVideoFileName(parts[parts.length - 1]) && !isCalibrationVideoFile(file)) videos.push(file);
     }
-    return videos.length ? videos.concat(campyManifestsAmong(allFiles)) : [];
+    return videos.length ? videos.concat(campyManifestsAmong(allFiles), frameTimingFilesAmong(allFiles)) : [];
 }
 
 /**
@@ -756,7 +761,7 @@ export async function pickParentDirectoryForSessions(sessionNames) {
             // ...except a campy recording's manifests (session.json,
             // campy-live-session*.json), kept for adoptCampyRecording.
             var isCampyManifest = parts.length === 3
-                && (parts[2] === 'session.json' || /^campy-live-session.*\.json$/.test(parts[2]));
+                && (parts[2] === 'session.json' || parts[2] === 'alignment.json' || /^campy-live-session.*\.json$/.test(parts[2]));
             if (parts.length < 4 && !isCampyManifest) continue;
             // Skip per-camera calibration clips (back/calibration_images/...).
             if (isCalibrationVideoFile(allFiles[i])) continue;
@@ -839,7 +844,9 @@ export async function pickParentDirectoryForSessions(sessionNames) {
             });
             // A campy recording's manifests sit at the session root; keep them
             // for adoptCampyRecording (callers' video filters drop them).
-            matched.set(sessName, files.concat(campyManifestsAmong(allFiles)));
+            // So is campy-align's alignment.json (its camera files are among `files`).
+            matched.set(sessName, files.concat(campyManifestsAmong(allFiles),
+                frameTimingFilesAmong(allFiles).filter(function (f) { return files.indexOf(f) < 0; })));
         }
     }
 
@@ -1559,6 +1566,42 @@ export function updateTotalFrames() {
             timeline.setTotalFrames(1);
         }
     }
+    checkViewsInStep();
+}
+
+/**
+ * Compare the open session's views (`loading/frame-alignment.js`): is a frame
+ * number the same moment in each? Sets `session.outOfStep`, which the load's
+ * status (`withOutOfStep`) and the Session tab's Recording section show. Run
+ * from `updateTotalFrames`, which every load and session switch ends in.
+ */
+function checkViewsInStep() {
+    var session = state.session;
+    if (!session) return;
+    var videos = [];
+    state.views.forEach(function (view) {
+        var d = view.decoder, track = d && d.videoTrack;
+        // Images inside a .slp are the labelled frames only, and a video whose
+        // table was not read ('html5') has a guessed frame count.
+        if (!track || !d.samples || track.codec === 'embedded' || track.codec === 'html5') return;
+        var vf = state.videoFiles.find(function (v) { return v.decoder === d; });
+        videos.push({
+            name: view.name, path: (vf && vf.videoPath) || '', frames: d.samples.length,
+            seconds: track.duration > 0 && track.timescale > 0 ? track.duration / track.timescale : null,
+        });
+    });
+    session.outOfStep = findViewsOutOfStep(videos, session.frameTiming || null);
+    if (session.outOfStep) console.warn('[frame-alignment] ' + session.name + ': ' + session.outOfStep.map(outOfStepText).join('; '));
+    renderRecordingInfo(session);
+}
+
+/**
+ * Read campy's timing files (alignment.json, else each camera's
+ * frametimes.npy) from a picked folder onto `session.frameTiming`, for
+ * `checkViewsInStep`. Call before `updateTotalFrames`. In memory only.
+ */
+export async function adoptFrameTiming(session, files) {
+    if (session && files) session.frameTiming = await readFrameTiming(files, readBlobArrayBuffer);
 }
 
 /**
@@ -1881,8 +1924,10 @@ export async function handleLoadMultiSession() {
         // modals, and the user answers whichever is on top.
         var noteCalibrations = function () {
             noteSessionCalibrationDivergence(state.sessions);
+            // The open session's views; the others are compared when they are opened (switchSession).
+            var stepped = withOutOfStep(sessionsStatus, sessionsKind, state.session, true);
             // Last, so the skeleton steps' own status can't replace it.
-            if (sessionsKind !== 'success') setStatus(sessionsStatus, sessionsKind);
+            if (stepped.kind !== 'success') setStatus(stepped.message, stepped.kind);
         };
 
         if (state.sessions.length > 1) {
@@ -2592,7 +2637,7 @@ export async function handleLoadSessionFolderSingleSlp() {
         if (folderTrackSlots) remapFrameIdentityTrackSlots(sessLucid, folderTrackSlots);
         var startsProject = state.sessions.length === 0;
         if (startsProject) { resetPlaneState(); resetBehaviorState(); }
-        if (startsProject) setPageProject(folderName);
+        if (startsProject) { setPageProject(folderName); noteProjectOrigin(slpFile); }
         readVisibilityMetadata(session, sessLucid);
         readOutlineFlagsMetadata(session, sessLucid);   // flags on bad outlines
         readSmoothingMetadata(session, sessLucid);   // Temporal Smoothing's last run
@@ -2804,6 +2849,7 @@ export async function handleLoadSessionFolderSingleSlp() {
                 calibrationNames: cameras.map(function (c) { return c.name; }),
             });
         }
+        await adoptFrameTiming(session, allFiles);
         // The arena's floor and walls, when campy saved a cage beside this calibration.
         await adoptCampyCage(session, hasCalibration && _calibPick ? _calibPick.cage : null);
 
@@ -2892,6 +2938,7 @@ export async function handleLoadSessionFolderSingleSlp() {
             if (finalKind === 'success') finalKind = 'warning';
         }
         var campyFinal = withCampyWarnings(finalMsg, finalKind, session.campyRecording);
+        campyFinal = withOutOfStep(campyFinal.message, campyFinal.kind, session);
         campyFinal = withCompactNote(campyFinal.message, campyFinal.kind, session);
         setStatus(campyFinal.message, campyFinal.kind);
         noteUnplayableVideos(codecFailures, videoFiles.length);
@@ -2945,6 +2992,7 @@ export async function attachVideosForLazyReopen(session, loader, pickedFilesOver
     // A campy recording folder: its session.json (frame rate, camera order,
     // the video campy wrote for each camera). Null otherwise.
     var campyRec = await adoptCampyRecording(session, picked, { calibrationNames: camNames });
+    await adoptFrameTiming(session, picked);
 
     // Filter to real session videos and match each to a camera.
     var vidExts = ['.mp4', '.avi', '.mov', '.mkv', '.webm'];
@@ -3238,6 +3286,7 @@ export async function handleLoadProjectSlpLazy(slpFile, opts) {
         // Save writes back to THIS file (when opened with its handle), never
         // the replaced project's.
         state.slpFileHandle = (opts && opts.fileHandle) || null;
+        noteProjectOrigin(slpFile);
         state.session = null;
         state.views = [];
         closeEmbeddedFrames(state);
@@ -3503,6 +3552,7 @@ export async function handleLoadProjectSlpLazy(slpFile, opts) {
                 + session.instanceGroups.size.toLocaleString('en-US')
                 + ' grouped frames, ' + state.views.length + ' videos'
                 + (lazyOutsideNote ? ' — ' + lazyOutsideNote : ''), lazyOutsideNote ? 'warning' : 'success', session.campyRecording);
+            lazyStatus = withOutOfStep(lazyStatus.message, lazyStatus.kind, session);
             lazyStatus = withCompactNote(lazyStatus.message, lazyStatus.kind, session);
             setStatus(lazyStatus.message, lazyStatus.kind);
         } else {
@@ -3517,6 +3567,7 @@ export async function handleLoadProjectSlpLazy(slpFile, opts) {
                 + session.cameras.length + (session.cameras.length === 1 ? ' video, ' : ' videos, ')
                 + loader.nFrames.toLocaleString('en-US') + (loader.nFrames === 1 ? ' frame' : ' frames')
                 + (videosAttached ? '' : '. File → Load Videos to show images.'), 'success', session.campyRecording);
+            plainStatus = withOutOfStep(plainStatus.message, plainStatus.kind, session);
             setStatus(plainStatus.message, plainStatus.kind);
         }
     } catch (err) {
@@ -4627,6 +4678,7 @@ export async function handleLoadSessionFolderPerCamera(preloadedFiles, deferVide
                 calibrationNames: hasCalibration ? cameras.map(function (c) { return c.name; }) : null,
             });
         }
+        if (state.session) await adoptFrameTiming(state.session, allFiles);
         // The arena's floor and walls, when campy saved a cage beside this calibration.
         if (state.session) await adoptCampyCage(state.session, hasCalibration ? scan.calibCage : null);
 
@@ -4763,6 +4815,7 @@ export async function handleLoadSessionFolderPerCamera(preloadedFiles, deferVide
             if (statusKind === 'success') statusKind = 'warning';
         }
         var campyStatus = withCampyWarnings(statusMsg, statusKind, state.session && state.session.campyRecording);
+        campyStatus = withOutOfStep(campyStatus.message, campyStatus.kind, state.session);
         var done = ended(true, campyStatus.message, campyStatus.kind, false,
             { slpFailures: slpFailures, refusedNote: refusedNote || '' });
         noteUnplayableVideos(videoFailures, nVideosToLoad);

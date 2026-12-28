@@ -14,22 +14,23 @@
  *
  * Depends on: import-export/{visibility, frame-identity, plane, smoothing, outline-flags}-metadata.js,
  *   import-export/{slp-provenance, detection-labels, outside-frames, kept-suggestions, unopened-sessions}.js,
- *   pose/pose-data.js
+ *   pose/{pose-data, origin-frame}.js
  */
-import { someValidPoint3d } from '../pose/pose-data.js?v=9792bc172610';
-import { writeVisibilityMetadata } from './visibility-metadata.js?v=9792bc172610';
-import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=9792bc172610';
-import { writePlaneMetadata } from './plane-metadata.js?v=9792bc172610';
-import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=9792bc172610';
-import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=9792bc172610';
-import { buildBehaviorEvents } from './behavior-events.js?v=9792bc172610';
-import { buildSaveProvenance } from './slp-provenance.js?v=9792bc172610';
-import { identityCatalogFinder, writeFileLabels } from './detection-labels.js?v=9792bc172610';
-import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js?v=9792bc172610';
-import { outsideFramesForSave, unopenedSessionsForEagerSave } from './outside-frames.js?v=9792bc172610';
-import { instancePlacesForSave, withUnopenedSessions } from './unopened-sessions.js?v=9792bc172610';
-import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=9792bc172610';
-import { imageListOf, imageListSioVideo } from './image-list-video.js?v=9792bc172610';
+import { someValidPoint3d } from '../pose/pose-data.js?v=7071b158c254';
+import { rotationVectorOf } from '../pose/origin-frame.js?v=7071b158c254';
+import { writeVisibilityMetadata } from './visibility-metadata.js?v=7071b158c254';
+import { writeFrameIdentityMetadata } from './frame-identity-metadata.js?v=7071b158c254';
+import { writePlaneMetadata } from './plane-metadata.js?v=7071b158c254';
+import { writeSmoothingMetadata, smoothingSourceFor } from './smoothing-metadata.js?v=7071b158c254';
+import { writeBehaviorSlpMetadata } from './behavior-metadata.js?v=7071b158c254';
+import { buildBehaviorEvents } from './behavior-events.js?v=7071b158c254';
+import { buildSaveProvenance } from './slp-provenance.js?v=7071b158c254';
+import { identityCatalogFinder, writeFileLabels } from './detection-labels.js?v=7071b158c254';
+import { writeOutlineFlagsMetadata } from './outline-flags-metadata.js?v=7071b158c254';
+import { outsideFramesForSave, unopenedSessionsForEagerSave } from './outside-frames.js?v=7071b158c254';
+import { instancePlacesForSave, withUnopenedSessions } from './unopened-sessions.js?v=7071b158c254';
+import { suggestionsForSave, suggestionsInFileOrder } from './kept-suggestions.js?v=7071b158c254';
+import { imageListOf, imageListSioVideo } from './image-list-video.js?v=7071b158c254';
 
 /** Keypoints per pooled column chunk in `makePooledSioInstances`. */
 var SIO_POOL_CHUNK_POINTS = 65536;
@@ -193,7 +194,7 @@ export function buildSlpLabelsAllViews(session, views, videoFiles, placeOf, outs
     session.cameras.forEach(function (cam, i) {
         var sioCam = new SIO.Camera({
             name: cam.name,
-            rvec: cam.rvec || [0, 0, 0],
+            rvec: rotationVectorOf(cam.rvec) || [0, 0, 0],
             tvec: cam.tvec || [0, 0, 0],
             matrix: cam.matrix,
             distortions: cam.dist,
